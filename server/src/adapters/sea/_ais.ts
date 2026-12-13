@@ -38,6 +38,13 @@ export function shipClass(s: Static): { class: string; kindName: string } {
 }
 
 /** Position + static → entity. Small private boats are shown, but neither named nor numbered. */
+/**
+ * AIS sizes are what each crew typed into its transponder. The bow and stern distances top out at 511 m and the sides at 63 m,
+ * and those ceilings (or nonsense near them) are common on small craft. No ship afloat is longer than about 460 m or wider than
+ * about 75 m, so a size past that is dropped and the vessel is drawn at the default size instead.
+ */
+const sane = (s: Static): Static => { if (!((s.length ?? 0) < 460)) delete s.length; if (!((s.beam ?? 0) < 75)) delete s.beam; return s; };
+
 export class Fleet {
   private salt: string;
   readonly statics: Map<string, Static>;
@@ -45,11 +52,12 @@ export class Fleet {
   constructor(private source: string, private ctx: AdapterContext) {
     this.salt = ctx.cacheGet<string>('salt') ?? randomBytes(12).toString('hex');
     ctx.cacheSet('salt', this.salt);
-    this.statics = new Map(ctx.cacheGet<[string, Static][]>('static') ?? []);
+    this.statics = new Map((ctx.cacheGet<[string, Static][]>('static') ?? []).map(([m, s]) => [m, sane(s)]));
   }
   learn(mmsi: string, s: Static) {
     const old = this.statics.get(mmsi) ?? {}, next: Static = { ...old, t: Date.now() };
     for (const [k, v] of Object.entries(s)) if (v !== undefined && v !== '' && v !== 0) (next as any)[k] = v;
+    sane(next);
     this.statics.delete(mmsi); this.statics.set(mmsi, next); this.dirty = true;
     if (this.statics.size > 3000) this.statics.delete(this.statics.keys().next().value!);
   }
