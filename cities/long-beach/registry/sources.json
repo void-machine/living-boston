@@ -1,0 +1,50 @@
+[
+ {
+  "id": "tide-long-beach",
+  "name": "Long Beach harbor tide",
+  "provider": "NOAA CO-OPS",
+  "category": "water",
+  "docs": "https://api.tidesandcurrents.noaa.gov/api/prod/",
+  "endpoint": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter",
+  "dataType": "JSON, six-minute water levels",
+  "coverage": "San Pedro Bay, station 9410660 (Los Angeles, Berth 46)",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled every 6 min",
+  "updateFrequency": "6 min",
+  "observedLatency": null,
+  "license": "US Government work, public domain",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-13",
+   "result": "HTTP 200, 19 six-minute water levels for the last 2 hours"
+  },
+  "limitations": "Preliminary data, before NOAA's quality review. No flood stages or predictions yet.",
+  "adapter": "cities/long-beach/adapters/water/tide.ts"
+ },
+ {
+  "id": "transit-lbt",
+  "name": "Long Beach Transit buses",
+  "provider": "Long Beach Transit",
+  "category": "transit",
+  "docs": "https://ridelbt.com/gtfs-feed/",
+  "endpoint": "https://gtfs-rt.lbt.vontascloud.com/TMGTFSRealTimeWebService/Vehicle/VehiclePositions.pb",
+  "dataType": "GTFS-realtime vehicle positions",
+  "coverage": "Long Beach and nearby cities",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled every 15 s",
+  "updateFrequency": "seconds",
+  "observedLatency": null,
+  "license": "Long Beach Transit GTFS terms (not read yet; read them before promoting the site)",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-13",
+   "result": "HTTP 200, 1.2 kB of protobuf near midnight. The lbtgtfs.lbtransit.com address in the Mobility Database no longer resolves."
+  },
+  "limitations": "Static GTFS is served from a Google Drive link. AquaLink/AquaBus water taxis are a separate feed, not added.",
+  "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+ }
+]
