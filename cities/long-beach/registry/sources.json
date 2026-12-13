@@ -166,5 +166,77 @@
   },
   "limitations": "Only reports with turbulence, icing or wind shear are shown.",
   "adapter": "cities/long-beach/adapters/air/faa.ts"
+ },
+ {
+  "id": "ndbc",
+  "name": "Buoys and coastal stations",
+  "provider": "NOAA NDBC",
+  "category": "sea",
+  "docs": "https://www.ndbc.noaa.gov/docs/",
+  "endpoint": "https://www.ndbc.noaa.gov/data/latest_obs/latest_obs.txt",
+  "dataType": "text",
+  "coverage": "NDBC and Scripps CDIP stations in San Pedro Bay and its approaches; main reading from 46256, Long Beach Channel (CDIP 215)",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled gently",
+  "updateFrequency": "10 to 60 min",
+  "observedLatency": "0.11 s",
+  "license": "US Government work, public domain",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-13",
+   "result": "11 stations; 46256 waves 0.8 m, 13 s, water 20.3 C"
+  },
+  "limitations": "44013 did not report visibility. BHBM3 and CSIM3 omitted as duplicates.",
+  "adapter": "cities/long-beach/adapters/sea/ndbc.ts"
+ },
+ {
+  "id": "mur-sst",
+  "name": "Sea surface temperature",
+  "provider": "NASA JPL MUR via NOAA CoastWatch",
+  "category": "sea",
+  "docs": "https://coastwatch.pfeg.noaa.gov/erddap/",
+  "endpoint": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/jplMURSST41.csv",
+  "dataType": "CSV",
+  "coverage": "San Pedro Bay, 33.55-33.75 N, 118.3-118.0 W, 0.1 degree samples of the 1 km grid",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled gently",
+  "updateFrequency": "daily",
+  "observedLatency": "0.64 s",
+  "license": "US Government work, public domain",
+  "class": "near-real-time",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-13",
+   "result": "9 ocean cells, mean 21.3 C (matches the buoys)"
+  },
+  "limitations": "Analysis, a day or more behind.",
+  "adapter": "cities/long-beach/adapters/science/ocean.ts"
+ },
+ {
+  "id": "nowcoast-lightning",
+  "name": "Lightning strike density",
+  "provider": "NOAA nowCOAST / OPC",
+  "category": "weather",
+  "docs": "https://nowcoast.noaa.gov/",
+  "endpoint": "https://nowcoast.noaa.gov/geoserver/lightning_detection/ows",
+  "dataType": "WMS PNG + GetFeatureInfo",
+  "coverage": "3.2 by 2.4 degree box around Long Beach; events within 60 km",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled gently",
+  "updateFrequency": "15 min",
+  "observedLatency": "0.25 to 0.5 s; grid 15 to 30 min old",
+  "license": "US Government work, public domain",
+  "class": "near-real-time",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-13",
+   "result": "grid read, no lightning in the window"
+  },
+  "limitations": "8 km, 15 min density derived from NLDN and GLD360; metadata states it is appropriate for public distribution. The renderer smooths color outward, so each candidate cell is confirmed by value.",
+  "adapter": "cities/long-beach/adapters/science/lightning.ts"
  }
 ]
