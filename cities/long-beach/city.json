@@ -1,0 +1,104 @@
+{
+  "v": 1,
+  "id": "long-beach",
+  "name": "Long Beach",
+  "title": "Living Long Beach",
+  "region": "Long Beach and the San Pedro Bay port",
+  "description": "A miniature Long Beach that runs on the real city: ships working the port, planes at LGB, and the weather overhead, live.",
+  "tz": "America/Los_Angeles",
+  "center": {
+    "lat": 33.768,
+    "lon": -118.196
+  },
+  "bounds": {
+    "south": 33.6421,
+    "west": -118.3473,
+    "north": 33.8939,
+    "east": -118.0447
+  },
+  "air": {
+    "lat": 33.82,
+    "lon": -118.15,
+    "nm": 40
+  },
+  "airport": {
+    "icao": "KLGB",
+    "iata": "LGB",
+    "name": "Long Beach",
+    "lat": 33.8165,
+    "lon": -118.1499,
+    "groundM": 18,
+    "geoidM": -35,
+    "runways": [
+      [
+        "08L",
+        33.822766,
+        -118.163532,
+        "26R",
+        33.822704,
+        -118.143164
+      ],
+      [
+        "08R",
+        33.813904,
+        -118.161311,
+        "26L",
+        33.813908,
+        -118.148445
+      ],
+      [
+        "12",
+        33.826209,
+        -118.161553,
+        "30",
+        33.80687,
+        -118.13816
+      ]
+    ]
+  },
+  "view": {
+    "open": {
+      "x": 0,
+      "z": 600,
+      "dist": 5200,
+      "az": 20,
+      "tilt": 30
+    },
+    "openPhone": {
+      "x": 0,
+      "z": 600,
+      "dist": 6800,
+      "az": 20,
+      "tilt": 32
+    }
+  },
+  "places": [
+    [
+      "Centre",
+      {
+        "x": 0,
+        "z": 0,
+        "dist": 4500,
+        "az": 20,
+        "tilt": 36
+      }
+    ],
+    [
+      "Whole city",
+      {
+        "x": 0,
+        "z": 0,
+        "dist": 30800,
+        "az": 0,
+        "tilt": 50
+      }
+    ]
+  ],
+  "text": {
+    "standing": "A Void Machine Lab experiment. Independent: not affiliated with or endorsed by the City of Long Beach, the Port of Long Beach or any data provider. Not for navigation, safety or travel decisions."
+  },
+  "by": {
+    "name": "Void Machine"
+  },
+  "repo": "https://github.com/void-machine/living-boston"
+}
