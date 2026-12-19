@@ -262,5 +262,29 @@
   },
   "limitations": "Cargo ships over a size threshold only; not cruise, tugs or ferries. Layer rejects ORDER BY.",
   "adapter": "cities/long-beach/adapters/sea/port.ts"
+ },
+ {
+  "id": "la-county-parcels",
+  "name": "Los Angeles County Assessor parcels (building records)",
+  "provider": "County of Los Angeles (Assessor, Enterprise GIS)",
+  "category": "transit",
+  "docs": "https://egis-lacounty.hub.arcgis.com/",
+  "endpoint": "https://public.gis.lacounty.gov/public/rest/services/LACounty_Cache/LACounty_Parcel/MapServer/0",
+  "dataType": "ArcGIS feature service: parcel shapes with the Assessor roll (no owner names)",
+  "coverage": "Every parcel under the map (319,442), 2026 roll",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "1000 records per query; fetched once at bake time",
+  "updateFrequency": "yearly roll",
+  "observedLatency": null,
+  "license": "LA County Enterprise GIS terms of use: license to copy, publish, distribute and adapt, commercial or personal; cite the County; no suggestion of County endorsement; as is",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-19",
+   "result": "319,442 parcels; records for 417,773 of 458,755 buildings"
+  },
+  "limitations": "Government parcels carry no address. Assessed values are baked into rv/ beside the tiles but not shown on cards (kept for a later values view).",
+  "adapter": "cities/long-beach/bake/records.py"
  }
 ]
