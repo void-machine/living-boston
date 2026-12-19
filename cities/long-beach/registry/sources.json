@@ -37,14 +37,14 @@
   "rateLimit": "not published; polled every 15 s",
   "updateFrequency": "seconds",
   "observedLatency": null,
-  "license": "Long Beach Transit GTFS terms (not read yet; read them before promoting the site)",
+  "license": "Long Beach Transit GTFS page (https://ridelbt.com/gtfs-feed/): openly published, no licence restrictions stated; \"as is\" disclaimer only",
   "class": "live",
   "status": "integrated",
   "tested": {
    "at": "2026-12-13",
    "result": "HTTP 200, 1.2 kB of protobuf near midnight. The lbtgtfs.lbtransit.com address in the Mobility Database no longer resolves."
   },
-  "limitations": "Static GTFS is served from a Google Drive link. AquaLink/AquaBus water taxis are a separate feed, not added.",
+  "limitations": "Static GTFS from LBT's official link (rapid.nationalrtap.org). AquaLink/AquaBus water taxis are a separate, seasonal feed, not added.",
   "adapter": "server/src/adapters/transit/gtfs-rt.ts"
  },
  {

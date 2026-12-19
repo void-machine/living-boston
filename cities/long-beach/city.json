@@ -61,7 +61,7 @@
       "id": "lbt",
       "name": "Long Beach Transit",
       "vehicles": "https://gtfs-rt.lbt.vontascloud.com/TMGTFSRealTimeWebService/Vehicle/VehiclePositions.pb",
-      "gtfs": "https://drive.google.com/uc?export=download&id=1869EVa1z6m_iD6QmvRXyTHtYiaSUBROl"
+      "gtfs": "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/14866/google_transit.zip"
     }
   ],
   "view": {

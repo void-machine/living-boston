@@ -1,4 +1,6 @@
 {
   "osm": "https://download.geofabrik.de/north-america/us/california/socal/socal-latest.osm.pbf",
-  "gtfs": []
+  "gtfs": [
+    "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/14866/google_transit.zip"
+  ]
 }
