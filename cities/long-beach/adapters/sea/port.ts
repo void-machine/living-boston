@@ -7,7 +7,7 @@ const portwatch = defineAdapter({
   id: 'portwatch-long-beach',
   intervalMs: 3600e3, // data changes weekly; the query is slow and fails now and then, so retry hourly but fetch at most twice a day
   async poll(ctx) {
-    const kept = ctx.cacheGet<Entity[]>('port'); if (kept) return ctx.setEntities(kept);
+    const kept = ctx.cacheGet<Entity[]>('port-v2'); if (kept) return ctx.setEntities(kept);
     const from = localDate(Date.now() - 45 * 864e5); // the layer rejects ORDER BY, so sort here
     const d = await ctx.json(`${PW}portid%3D%27port664%27+AND+date%3E%3D%27${from}%27&outFields=date,portcalls,portcalls_container,portcalls_tanker,portcalls_dry_bulk,portcalls_general_cargo,portcalls_roro`, { timeoutMs: 70e3 });
     const rows = (d.features ?? []).map((f: any) => f.attributes).sort((a: any, b: any) => a.date.localeCompare(b.date)).slice(-7);
@@ -21,7 +21,7 @@ const portwatch = defineAdapter({
         readings: [['Container ships', 'portcalls_container'], ['Tankers', 'portcalls_tanker'], ['Vehicle carriers', 'portcalls_roro'], ['Bulk carriers', 'portcalls_dry_bulk'], ['General cargo', 'portcalls_general_cargo']].map(([name, k]) => ({ name, value: sum(k), unit: 'calls/week' })),
       },
     }];
-    ctx.setEntities(list); ctx.cacheSet('port', list, 12 * 3600e3);
+    ctx.setEntities(list); ctx.cacheSet('port-v2', list, 12 * 3600e3);
   },
 });
 
