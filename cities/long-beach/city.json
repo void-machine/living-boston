@@ -106,7 +106,8 @@
     "standing": "A Void Machine Lab experiment. Independent: not affiliated with or endorsed by the City of Long Beach, the Port of Long Beach or any data provider. Not for navigation, safety or travel decisions."
   },
   "by": {
-    "name": "Void Machine"
+    "name": "Void Machine",
+    "url": "https://voidmachine.org/"
   },
   "repo": "https://github.com/void-machine/living-boston"
 }
