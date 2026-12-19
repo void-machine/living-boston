@@ -9,6 +9,10 @@ import { lampMaterial, treeDepth, treeGeometry, treeMaterial, treeUniforms } fro
 export interface CityMeta {
   /** metres the whole city was lowered by in the bake (a high city: heights are int16 at 1/16 m); real altitudes subtract it */
   hb?: number;
+  /** a city's own wall colours (#hex): tints 11 and up */
+  palette?: string[];
+  /** roof colours for palette buildings: [#hex, cumulative share] */
+  roofs?: [string, number][];
   lat0: number; lon0: number; tile: number; cell: number; gx0: number; gn0: number; gw: number; gh: number; built: string; v?: string;
   tiles: Record<'g' | 'f' | 'b' | 'm' | 'l' | 't', [number, number][]>; hoods: { n: string; x: number; y: number; a: number; r: [number, number][] }[]; styles: string[];
 }
@@ -50,6 +54,8 @@ export class City {
   async init(onProgress: (s: string) => void) {
     this.meta = await (await fetch('/city/meta.json', { cache: 'no-cache' })).json(); this.version = this.meta.v ?? this.meta.built;
     for (const [k, v] of Object.entries(this.meta.tiles)) this.have[k] = new Set(v.map(([x, y]) => `${x}_${y}`));
+    (this.meta.palette ?? []).slice(0, 24).forEach((c, i) => (U.uPal.value as THREE.Color[])[i].set(c));
+    (this.meta.roofs ?? []).slice(0, 6).forEach(([c, cum], i) => { (U.uRoofPal.value as THREE.Color[])[i].set(c); (U.uRoofCum.value as number[])[i] = cum; });
     onProgress('terrain');
     const m = this.meta, h = decodeHeight(await (await fetch('/city/height.bin?v=' + this.version)).arrayBuffer(), m.gw, m.gh);
     this.heightData = new Float32Array(h.length); const tex = new Uint16Array(m.gw * m.gh);

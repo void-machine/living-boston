@@ -395,6 +395,63 @@ for g, btype, nm, ht, lv, rs in L.get('osm_building', []):
     OB.append((g, g.representative_point(), btype or '', nm or '', h, fl, rs or ''))
 OTREE = STRtree([x[1] for x in OB]) if OB else None
 
+# OSM building:part pieces (tiers, towers, domes, spires) with a height: a building that has them is drawn
+# from its parts rather than as one block. Heights are from the ground (min_height lifts a piece off it).
+PART = []
+for g, t in L.get('part', []):
+    ph, lv, mh, ml = (parse_num(t.get(k)) for k in ('height', 'building:levels', 'min_height', 'building:min_level'))
+    if mh is None and ml: mh = ml * 3.2
+    if ph is None and lv: ph = lv * 3.2
+    mh = mh or 0.0
+    if ph is None or ph <= mh + 0.3: continue
+    for p in polys(g): PART.append((p, mh, ph, (t.get('roof:shape') or '').lower(), parse_num(t.get('roof:height')), t.get('building:colour') or t.get('colour')))
+PTREE = STRtree([p.representative_point() for p, *_ in PART]) if PART else None
+# bake.json "palette": a city's own wall colours, used instead of the built-in ones for ordinary buildings.
+# {"colors": {name: "#hex"}, "default": {name: weight}, "districts": [[label, lat, lon, radius m, {name: weight}]], "styles": [style names it paints]}
+# Each colour becomes tint 11 + its index (the shader reads meta.json "palette"); mapped OSM colours snap to the nearest one.
+PAL = BAKE.get('palette') or {}
+PAL_NAMES = list(PAL.get('colors', {}))[:24]
+PAL_RGB = np.array([[int(PAL['colors'][k][i:i + 2], 16) / 255 for i in (1, 3, 5)] for k in PAL_NAMES]) if PAL_NAMES else np.zeros((0, 3))
+PAL_STY = set(PAL.get('styles', ['wood', 'brick', 'brownstone', 'stone', 'concrete', 'civic', 'modern']))
+def _weights(d): return [(PAL_NAMES.index(k), float(w)) for k, w in d.items() if k in PAL_NAMES]
+PAL_DEF = _weights(PAL.get('default', {}))
+PAL_DIST = []
+for lab, la, lo, rad, wts in PAL.get('districts', []):
+    dx, dn = fwd(np.array([lo]), np.array([la])); PAL_DIST.append((float(dx[0]), float(dn[0]), float(rad), _weights(wts)))
+CSS = {'white': 'ffffff', 'whitesmoke': 'f5f5f5', 'floralwhite': 'fffaf0', 'snow': 'fffafa', 'ivory': 'fffff0', 'beige': 'f5f5dc', 'linen': 'faf0e6',
+       'papayawhip': 'ffefd5', 'wheat': 'f5deb3', 'tan': 'd2b48c', 'burlywood': 'deb887', 'khaki': 'f0e68c', 'silver': 'c0c0c0', 'lightgrey': 'd3d3d3',
+       'lightgray': 'd3d3d3', 'gray': '808080', 'grey': '808080', 'darkgrey': 'a9a9a9', 'darkgray': 'a9a9a9', 'dimgray': '696969', 'salmon': 'fa8072',
+       'lightsalmon': 'ffa07a', 'peachpuff': 'ffdab9', 'pink': 'ffc0cb', 'brown': 'a52a2a', 'sienna': 'a0522d', 'maroon': '800000', 'firebrick': 'b22222',
+       'orange': 'ffa500', 'yellow': 'ffff00', 'gold': 'ffd700', 'blue': '0000ff', 'lightblue': 'add8e6', 'steelblue': '4682b4', 'green': '008000',
+       'lightgreen': '90ee90', 'red': 'ff0000', 'black': '000000', 'cream': 'fffdd0'}
+def snap(col):
+    """A mapped colour (#hex or CSS name) → the nearest palette tint, or None."""
+    if not col or not PAL_NAMES: return None
+    h = col.strip().lower().lstrip('#'); h = CSS.get(h, h)
+    if len(h) == 3: h = ''.join(c * 2 for c in h)
+    if not re.fullmatch(r'[0-9a-f]{6}', h): return None
+    rgb = np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]); return 11 + int(np.argmin(((PAL_RGB - rgb) ** 2).sum(1)))
+def paint(sty_name, tint, x, n, rnd, col=None):
+    """The city palette for an ordinary building: its mapped colour if any, else a weighted pick for its district."""
+    if tint or not PAL_NAMES or sty_name not in PAL_STY: return tint
+    s = snap(col)
+    if s: return s
+    wts = PAL_DEF
+    for dx, dn, rad, w in PAL_DIST:
+        if (x - dx) ** 2 + (n - dn) ** 2 < rad * rad: wts = w; break
+    if not wts: return tint
+    tot = sum(w for _, w in wts); u = fract1(rnd * 13.37 + .17) * tot
+    for i, w in wts:
+        u -= w
+        if u <= 0: return 11 + i
+    return 11 + wts[-1][0]
+def fract1(v): return v - math.floor(v)
+# bake.json "palette" "roofs": {"#hex": weight}: roof colours for palette-painted buildings, chosen per building in the shader
+_rf = list((PAL.get('roofs') or {}).items())[:6]; _rt = sum(float(w) for _, w in _rf) or 1.0; ROOFS = []
+for c, w in _rf: ROOFS.append([c, round((ROOFS[-1][1] if ROOFS else 0.0) + float(w) / _rt, 4)])
+# bake.json "ornaments": [[name regex, "cone"|"dome", height m, radius m, tint]]: a small piece set on top of a named landmark
+ORNAMENTS = [(re.compile(rx, re.I), shp, float(oh), float(orad), int(ot)) for rx, shp, oh, orad, ot in BAKE.get('ornaments', [])]
+
 # Tanks, silos and cranes from OSM man_made (not buildings, so Overture lacks most of them). Cranes get a generic
 # ship-to-shore shape whose boom reaches toward the nearest water; tanks and silos are their footprint at their height.
 WTREE = STRtree(wet_geoms) if wet_geoms else None
@@ -489,6 +546,18 @@ def obb(p):
     c = np.asarray(shapely.geometry.polygon.orient(r).exterior.coords)[:4, :2]; a, b = np.hypot(*(c[1] - c[0])), np.hypot(*(c[2] - c[1]))
     if a < b: c = np.roll(c, -1, axis=0); a, b = b, a
     return c, a, b, r.area
+def dome(p, zb, zt, pointed=False, K=6):
+    """A dome (or a cone) over a footprint: rings shrinking toward its centre, closed by an apex."""
+    q = p.simplify(0.3); q = q if q.geom_type == 'Polygon' and q.is_valid and not q.is_empty else p
+    r = np.asarray(shapely.geometry.polygon.orient(q).exterior.coords)[:-1, :2]
+    if len(r) > 32: r = r[np.linspace(0, len(r) - 1, 32).astype(int)]
+    c = np.asarray(q.centroid.coords[0]); k = len(r); a = np.arange(k); j = (a + 1) % k
+    rings = [(1.0, zb)] if pointed else [(math.cos(s / K * math.pi / 2), zb + (zt - zb) * math.sin(s / K * math.pi / 2)) for s in range(K)]
+    V = [np.column_stack([c + (r - c) * sc, np.full(k, z)]) for sc, z in rings] + [np.array([[c[0], c[1], zt]])]
+    I = [np.column_stack([i * k + a, i * k + j, (i + 1) * k + a, i * k + j, (i + 1) * k + j, (i + 1) * k + a]).reshape(-1) for i in range(len(rings) - 1)]
+    n = (len(rings) - 1) * k; ap = len(rings) * k
+    I.append(np.column_stack([n + a, n + j, np.full(k, ap)]).reshape(-1))
+    return np.concatenate(V), np.concatenate(I)
 def gable(c, z0, eave, ridge, hip, below=4.0):
     m1, m2 = (c[1] + c[2]) / 2, (c[3] + c[0]) / 2; d = m2 - m1; m1, m2 = m1 + d * hip, m2 - d * hip
     V = np.array([[*q, z0 - below] for q in c] + [[*q, eave] for q in c] + [[*m1, ridge], [*m2, ridge]])
@@ -574,10 +643,28 @@ def building_tile(tx, ty):
             elif BAREA[k] < 240: h = 6.8 + rnd01(x, n) * 2.2
             else: h = 8.0
         h = float(np.clip(h, 2.6, 120)); r = rnd01(x, n)
+        pk = PTREE.query(g.buffer(0.5), predicate='contains') if PTREE is not None else []
+        if len(pk):
+            c0 = shapely.get_coordinates(g); z0 = float(height(c0[:, 0], c0[:, 1]).min()); lm = landmark(nm); top = z0; cover = 0.0; low = 1e9
+            for j in pk:
+                p, mh, ph, rs, rh, pcol = PART[j]
+                sty_name, tint = lm if lm else (style(hood, ph, p.area, bcls, sub or '', r), 0); tint = tint if lm else paint(sty_name, tint, x, n, r, pcol); sty = STY[sty_name]
+                zb, zt = z0 + mh, z0 + ph; top = max(top, zt); cover += p.area; low = min(low, ph); below = 4.0 if mh < 0.5 else 0.0
+                if rs in ('dome', 'onion', 'round', 'pyramidal', 'cone', 'spire'):
+                    pointed = rs in ('pyramidal', 'cone', 'spire'); rad = math.sqrt(p.area / math.pi)
+                    zm = max(zb + 0.3, zt - (rh or min(rad * (1.5 if pointed else 1.0), (zt - zb) * .6)))
+                    v, t = extrude(p, zb, zm, below); v1, t1 = dome(p, zm, zt, pointed)
+                    t = np.concatenate([t, t1 + len(v)]); v = np.concatenate([v, v1])
+                else:
+                    ps = p.simplify(0.35); v, t = extrude(ps if ps.geom_type == 'Polygon' and ps.is_valid else p, zb, zt, below)
+                B.add(v, z0, sty, r, t, zt, ox, on, tint); emit_mid(p, z0, zt, sty, r, tint)
+            if cover > 0.6 * BAREA[k]:
+                rec(*g.bounds, z0, top, nm); continue
+            h = max(2.6, min(h, low))  # the rest of the outline stays below its parts: its tag is often the tallest tower's height
         lm = landmark(nm)
         for p in polys(g):
             c = shapely.get_coordinates(p); z0 = float(height(c[:, 0], c[:, 1]).min()); area = p.area
-            sty_name, tint = lm if lm else (style(hood, h, area, bcls, sub or '', r), 0)
+            sty_name, tint = lm if lm else (style(hood, h, area, bcls, sub or '', r), 0); tint = tint if lm else paint(sty_name, tint, x, n, r)
             sty = STY[sty_name]; o = obb(p)
             if o is None: continue
             rec(*p.bounds, z0, z0 + h, nm)
@@ -594,6 +681,11 @@ def building_tile(tx, ty):
                 if ps.geom_type != 'Polygon' or not ps.is_valid: ps = p
                 v, t = extrude(ps, z0, z0 + h); B.add(v, z0, sty, r, t, z0 + h, ox, on, tint)
             emit_mid(p, z0, z0 + (h if sty else h * .9), sty, r, tint)
+            for rx, shp, oh, orad, ot in ORNAMENTS:
+                if rx.search(nm):
+                    foot = p.centroid.buffer(orad, 8); zt = z0 + h + oh; zm = z0 + h + (oh * .35 if shp == 'cone' else oh * .5)
+                    v, t = extrude(foot, z0 + h, zm, 0.0); v1, t1 = dome(foot, zm, zt, shp == 'cone')
+                    t = np.concatenate([t, t1 + len(v)]); v = np.concatenate([v, v1]); B.add(v, z0, sty, r, t, zt, ox, on, ot)
 
     for g, mm, h_tag, ctype, dia in STRUCT.get((tx, ty), []):
         if mm == 'crane':
@@ -727,6 +819,6 @@ if __name__ == '__main__':
         if name and c <= 5:
             p = g.interpolate(.5, normalized=True); k = (name, round(p.x / 2500), round(p.y / 2500))
             if k not in st or g.length > st[k][2]: st[k] = (round(p.x), round(p.y), g.length)
-    json.dump(dict(lat0=LAT0, lon0=LON0, mLat=M_LAT, mLon=M_LON, tile=TILE, cell=CELL, gx0=GX0, gn0=GN0, gw=GW, gh=GH, mats=list(MAT), styles=list(STY), tiles=man, hoods=hd, built=time.strftime('%Y-%m-%d'), city=CITY_ID, **({'hb': HB} if HB else {})), open(f'{OUT}/meta.json', 'w'), separators=(',', ':'))
+    json.dump(dict(lat0=LAT0, lon0=LON0, mLat=M_LAT, mLon=M_LON, tile=TILE, cell=CELL, gx0=GX0, gn0=GN0, gw=GW, gh=GH, mats=list(MAT), styles=list(STY), tiles=man, hoods=hd, built=time.strftime('%Y-%m-%d'), city=CITY_ID, **({'hb': HB} if HB else {}), **({'palette': [PAL['colors'][k] for k in PAL_NAMES]} if PAL_NAMES else {}), **({'roofs': ROOFS} if ROOFS else {})), open(f'{OUT}/meta.json', 'w'), separators=(',', ':'))
     json.dump(dict(places=places, poi=poi, streets=[[k[0], v[0], v[1]] for k, v in st.items()]), open(f'{OUT}/places.json', 'w'), separators=(',', ':'))
     log('done', dict(tot), {k: len(v) for k, v in man.items()})

@@ -9,7 +9,7 @@ void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vP=pos4.xyz*2047.93
 
 // styles: 0 wood 1 brick 2 brownstone 3 stone 4 concrete 5 glass 6 industrial 7 civic 8 structure 9 modern
 const FRAG = COMMON_FRAG + /* glsl */ `
-varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL; uniform float uMode,uMaskLo;
+varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL; uniform float uMode,uMaskLo; uniform vec3 uPal[24]; uniform vec3 uRoofPal[6]; uniform float uRoofCum[6];
 vec3 pick(vec3 a,vec3 b,vec3 c,vec3 d,float r){return r<.25?a:r<.5?b:r<.75?c:d;}
 void main(){
   REFLCLIP
@@ -29,10 +29,12 @@ void main(){
   else { wall=pick(vec3(.56,.55,.53),vec3(.64,.60,.55),vec3(.40,.38,.37),vec3(.58,.40,.31),r); roof=vec3(.52,.51,.49); fh=3.4; ww=2.1; wf=.6; wfh=.62; glass=.35; }
   if(tint==2){ wall=vec3(.13,.21,.30); fh=3.8; ww=1.5; wf=.97; wfh=.9; glass=1.; }
   if(tint==9){ wall=vec3(.84,.84,.82); roof=vec3(.80,.80,.78); }
+  if(tint>=11){ for(int i=0;i<24;i++){ if(i==tint-11) wall=uPal[i]; } float u=fract(r*5.13+.29); bool d=false; for(int i=0;i<6;i++){ if(!d&&u<uRoofCum[i]){ roof=uRoofPal[i]; d=true; } } } ${'' /* a city's own palette (meta.json palette) */}
   wall=mix(vec3(dot(wall,vec3(.333))),wall,.92); wall*=.92+.18*r3;
   float up=N.y, spec=0.; vec3 alb; vec3 emit=vec3(0.); float ao=1.;
   if(up>.32){ alb=roof*(.9+.2*r3); float pitched=1.-smoothstep(.93,.985,up); alb*=.94+.1*noise(vP.xz*.07+r);
     if(pitched>.5&&px<.5) alb*=.93+.09*step(.5,fract(vP.y*3.2));
+    if(tint>=11&&pitched<.5){ vec2 tc=floor(vP.xz/2.4); float tg=h21(tc+r*57.); vec2 tf=fract(vP.xz/2.4)-.5; if(tg>.955&&length(tf)<.34) alb=mix(alb,mix(vec3(.07,.07,.08),vec3(.86,.86,.84),step(.72,h21(tc+3.1))),smoothstep(2.4,.7,px)); } ${'' /* tinacos: rooftop water tanks */}
     if(pitched<.5&&st!=0&&st!=8){ float g=h21(floor(vP.xz/5.)+r*91.); alb=mix(alb,alb*.72,step(.94,g)*smoothstep(3.,.8,px)); } ao=1.;
   } else {
     ${'' /* the facade tangent comes from a quantized bearing, so windows hold still however noisy the derivative normal is */}
@@ -63,6 +65,7 @@ void main(){
     ao=mix(.52,1.,smoothstep(-1.,9.,v)); if(glass>.5) ao=mix(ao,1.,.3);
   }
   if(tint==1&&H>40.&&up>.12&&up<.93&&vH>H*.72){ alb=vec3(.93,.66,.17); spec=.6; emit+=vec3(1.,.72,.28)*uLamps*.3; } ${'' /* only the curved dome is gilded */}
+  if(tint==10){ alb=vec3(.93,.66,.17); spec=.7; emit=vec3(1.,.72,.28)*uLamps*.25; } ${'' /* gilded all over: a statue or cap (bake.json ornaments) */}
   if(tint==3&&vH>H*.6){ alb=vec3(.88,.87,.83); emit*=0.; spec=0.; }
   if(tint==5&&up<=.32) alb=mix(alb,vec3(.09,.23,.16),.85);
   if(tint==6){ alb=vec3(.92,.92,.94); emit=mix(vec3(1.,.96,.92),vec3(1.,.12,.08),smoothstep(.22,.3,abs(vH/max(H,1.)-.55)))*uLamps*1.4; }
