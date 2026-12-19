@@ -238,5 +238,29 @@
   },
   "limitations": "8 km, 15 min density derived from NLDN and GLD360; metadata states it is appropriate for public distribution. The renderer smooths color outward, so each candidate cell is confirmed by value.",
   "adapter": "cities/long-beach/adapters/science/lightning.ts"
+ },
+ {
+  "id": "portwatch-long-beach",
+  "name": "Los Angeles-Long Beach port calls",
+  "provider": "International Monetary Fund / University of Oxford",
+  "category": "port",
+  "docs": "https://portwatch.imf.org/",
+  "endpoint": "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Ports_Data/FeatureServer/0",
+  "dataType": "AIS-derived daily port calls by ship type",
+  "coverage": "IMF PortWatch port664, the Los Angeles-Long Beach port complex",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "ArcGIS Online fair use; fetched at most twice a day",
+  "updateFrequency": "weekly",
+  "observedLatency": "10-22 s per query, about 10 days behind",
+  "license": "IMF terms (https://www.imf.org/external/terms.htm, which refuses automated reading); attribute IMF PortWatch",
+  "class": "historical",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-19",
+   "result": "port664 found; daily rows from PortWatch"
+  },
+  "limitations": "Cargo ships over a size threshold only; not cruise, tugs or ferries. Layer rejects ORDER BY.",
+  "adapter": "cities/long-beach/adapters/sea/port.ts"
  }
 ]
