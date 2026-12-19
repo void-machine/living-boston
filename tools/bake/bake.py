@@ -391,6 +391,37 @@ for g, btype, nm, ht, lv, rs in L.get('osm_building', []):
     OB.append((g, g.representative_point(), btype or '', nm or '', h, fl, rs or ''))
 OTREE = STRtree([x[1] for x in OB]) if OB else None
 
+# Tanks, silos and cranes from OSM man_made (not buildings, so Overture lacks most of them). Cranes get a generic
+# ship-to-shore shape whose boom reaches toward the nearest water; tanks and silos are their footprint at their height.
+WTREE = STRtree(wet_geoms) if wet_geoms else None
+STRUCT = collections.defaultdict(list)
+for g, mm, ht, ctype, dia in L.get('structure', []):
+    c = g.centroid
+    if c.is_empty: continue
+    STRUCT[(int(c.x // TILE), int(c.y // TILE))].append((g, mm, parse_num(ht), ctype, parse_num(dia)))
+log('structures', sum(len(v) for v in STRUCT.values()))
+def toward_water(p):
+    if WTREE is None: return np.array([1.0, 0.0])
+    w = wet_geoms[int(WTREE.nearest(p))]
+    if w.contains(p):
+        q = shapely.get_coordinates(shapely.shortest_line(p, w.boundary))[1]; d = np.asarray(p.coords[0]) - q
+    else:
+        q = shapely.get_coordinates(shapely.shortest_line(p, w))[1]; d = q - np.asarray(p.coords[0])
+    n = float(np.hypot(*d)); return d / n if n > 1e-6 else np.array([1.0, 0.0])
+def oriented_box(cx, cy, u, v, a0, a1, b0, b1):
+    """Rectangle spanning a0..a1 along u and b0..b1 along v, around (cx, cy)."""
+    o = np.array([cx, cy]); return Polygon([o + u * a0 + v * b0, o + u * a1 + v * b0, o + u * a1 + v * b1, o + u * a0 + v * b1])
+def crane_boxes(cx, cy, u, scale):
+    """A ship-to-shore container crane as boxes: (footprint, z_from, z_to) in metres above the ground."""
+    v = np.array([-u[1], u[0]]); s = scale; out = []
+    for a in (-15, 15):
+        for b in (-8.5, 8.5): out.append((oriented_box(cx, cy, u, v, (a - .9) * s, (a + .9) * s, (b - .9) * s, (b + .9) * s), 0, 45 * s))
+    for b in (-8.5, 8.5): out.append((oriented_box(cx, cy, u, v, -16 * s, 16 * s, (b - .8) * s, (b + .8) * s), 38 * s, 45 * s))
+    out.append((oriented_box(cx, cy, u, v, -30 * s, 65 * s, -1.6 * s, 1.6 * s), 45 * s, 49 * s))
+    out.append((oriented_box(cx, cy, u, v, -12 * s, 2 * s, -5 * s, 5 * s), 49 * s, 53 * s))
+    for b in (-5, 5): out.append((oriented_box(cx, cy, u, v, -13 * s, -10 * s, (b - .7) * s, (b + .7) * s), 49 * s, 72 * s))
+    return out
+
 rows = con.execute(f"select height, num_floors, min_height, roof_shape, subtype, class, has_parts, name, wkb from '{GEO}/overture/building.parquet'").fetchall()
 bg = shapely.from_wkb([bytes(r[8]) for r in rows]) if rows else np.array([], dtype=object)
 if len(bg):
@@ -559,6 +590,27 @@ def building_tile(tx, ty):
                 if ps.geom_type != 'Polygon' or not ps.is_valid: ps = p
                 v, t = extrude(ps, z0, z0 + h); B.add(v, z0, sty, r, t, z0 + h, ox, on, tint)
             emit_mid(p, z0, z0 + (h if sty else h * .9), sty, r, tint)
+
+    for g, mm, h_tag, ctype, dia in STRUCT.get((tx, ty), []):
+        if mm == 'crane':
+            p = g.centroid; z0 = float(height(p.x, p.y)); u = toward_water(p)
+            scale = 0.6 if ctype in ('portal_crane', 'jib_crane', 'tower_crane') else 1.0
+            if h_tag and h_tag > 10: scale = float(np.clip(h_tag / 72.0, 0.3, 1.6))
+            r = rnd01(p.x, p.y)
+            for foot, a, b in crane_boxes(p.x, p.y, u, scale):
+                v_, i_ = extrude(foot, z0 + a, z0 + b, 4.0 if a == 0 else 0.0)
+                B.add(v_, z0, STY['structure'], r, i_, z0 + b, ox, on, 0); M.add(v_, z0, STY['structure'], r, i_, z0 + b, ox, on, 0)
+            continue
+        if g.geom_type == 'Point' or g.area < 6: continue
+        if any(g.intersects(bg_) for bg_ in bld_geoms): continue  # already drawn as an Overture building
+        h = h_tag or (20.0 if mm == 'silo' else float(np.clip((dia or 2 * math.sqrt(g.area / math.pi)) * 0.45, 6, 18)))
+        h = float(np.clip(h, 2.5, 80)); r = rnd01(*g.centroid.coords[0])
+        for p in polys(g):
+            c = shapely.get_coordinates(p); z0 = float(height(c[:, 0], c[:, 1]).min())
+            ps = p.simplify(0.35)
+            if ps.geom_type != 'Polygon' or not ps.is_valid: ps = p
+            v_, i_ = extrude(ps, z0, z0 + h); B.add(v_, z0, STY['structure'], r, i_, z0 + h, ox, on, 9)
+            emit_mid(p, z0, z0 + h, STY['structure'], r, 9)
 
     out = None
     if B.n:
