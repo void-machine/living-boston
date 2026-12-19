@@ -13,7 +13,7 @@ import type { Clock } from './clock.ts';
 import type { Pose } from '../engine/camera.ts';
 import { DisplayOptions } from './options.ts';
 import { CITY, ENGINE } from '../../../shared/city.ts';
-import { recordOf, type BuildingRecord, type RecordsMeta } from '../live/records.ts';
+import { recordOf, valueOf, type BuildingValue, type ValuesMeta, type BuildingRecord, type RecordsMeta } from '../live/records.ts';
 import type { PastMaps } from '../live/pastmaps.ts';
 import type { Future } from '../live/future.ts';
 import type { Tours } from '../live/tours.ts';
@@ -23,7 +23,7 @@ const AT_HOME = (() => { if (!CITY.home) return true; try { return [new URL(CITY
 
 const I = { search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.500 4.500', layers: 'M12 4l8 4.500-8 4.500-8-4.500zM4 13l8 4.500 8-4.500', places: 'M12 21c-4-5-6-8-6-11a6 6 0 1 1 12 0c0 3-2 6-6 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4', film: 'M4 6h16v12H4zM8 6v12M16 6v12M4 12h16', pulse: 'M3 12h4l3-7 4 14 3-7h4', x: 'M6 6l12 12M18 6L6 18', play: 'M8 5l11 7-11 7z', pause: 'M8 5v14M16 5v14', follow: 'M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 3v4M12 17v4M3 12h4M17 12h4', feed: 'M4 6h16M4 12h16M4 18h10', moon: 'M19 14a8 8 0 1 1-9-9 6.500 6.500 0 0 0 9 9z', bell: 'M6 16V11a6 6 0 1 1 12 0v5l1.500 2h-15zM10 20.500h4', info: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 11v5M12 8v.1', cog: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM8 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5' };
 export interface Poi { n: string; k: string; x: number; z: number; w: number }
-type Sel = { t: 'entity'; id: string } | { t: 'event'; id: string } | { t: 'building'; id?: string; name: string; x: number; z: number; top: number; base: number; rec?: BuildingRecord; recMeta?: RecordsMeta; /** said above the name in place of the neighbourhood */ kick?: string; /** where this shape comes from, when it is not the city's own model */ prov?: string } | { t: 'place'; name: string; kind: string; x: number; z: number; /** a tour stop's telling: text, the way on, picture (address, description, credit), a page to read, whose it is */ text?: string; next?: string | null; img?: [string, string, string] | null; more?: string | null; credit?: string; /** the last stop of a tour */ end?: boolean } | { t: 'obs'; id: string };
+type Sel = { t: 'entity'; id: string } | { t: 'event'; id: string } | { t: 'building'; id?: string; name: string; x: number; z: number; top: number; base: number; rec?: BuildingRecord; recMeta?: RecordsMeta; /** the assessed value, when the city bakes values (rv/) */ val?: BuildingValue; valMeta?: ValuesMeta; /** which tab of the card is open */ tab?: 'value'; /** said above the name in place of the neighbourhood */ kick?: string; /** where this shape comes from, when it is not the city's own model */ prov?: string } | { t: 'place'; name: string; kind: string; x: number; z: number; /** a tour stop's telling: text, the way on, picture (address, description, credit), a page to read, whose it is */ text?: string; next?: string | null; img?: [string, string, string] | null; more?: string | null; credit?: string; /** the last stop of a tour */ end?: boolean } | { t: 'obs'; id: string };
 const BASIS: Record<string, string> = { observed: 'Observed', estimated: 'Estimated', scheduled: 'Scheduled, not confirmed', historical: 'Historical record', simulated: 'Simulated' };
 const STAT: Record<string, string> = { IN_TRANSIT_TO: 'Next stop', STOPPED_AT: 'Stopped at', INCOMING_AT: 'Arriving at' };
 const OCC: Record<string, string> = { EMPTY: 'empty', MANY_SEATS_AVAILABLE: 'many seats', FEW_SEATS_AVAILABLE: 'few seats', STANDING_ROOM_ONLY: 'standing room', CRUSHED_STANDING_ROOM_ONLY: 'packed', FULL: 'full', NOT_ACCEPTING_PASSENGERS: 'not boarding' };
@@ -144,7 +144,16 @@ export class App {
         d ? this.row(/complete/i.test(d[1]) ? 'Project' : 'Planned', h('span', {}, link(d[0], d[2]), [d[1] ? `, ${d[1].toLowerCase()}` : '', d[3] ? `, ${n(d[3])} homes` : '', d[4] ? `, ${areaSqFt(d[4])}` : ''].join(''))) : null]]);
     }
     const src = r && s.recMeta?.sources ? [...new Set((['y', 'e', 'l', 'd', 'h'] as const).filter((k) => (k === 'y' ? true : r[k])).map((k) => s.recMeta!.sources![k]).filter(Boolean))] : [];
-    return [h('p', { class: 'kick' }, s.kick ?? hood ?? 'Building'), h('h2', {}, title), h('dl', {}, ...(rows.filter(Boolean) as Node[])),
+    const tabs = s.t === 'building' && s.val ? h('div', { class: 'chips cardtabs' },
+      h('button', { class: s.tab === 'value' ? '' : 'on', onclick: () => { s.tab = undefined; this.refreshPanel(false); } }, 'Building'),
+      h('button', { class: s.tab === 'value' ? 'on' : '', onclick: () => { s.tab = 'value'; this.refreshPanel(false); } }, 'Value')) : null;
+    if (tabs && s.tab === 'value' && s.val) {
+      const [tot, land, bldg, yr] = s.val;
+      return [h('p', { class: 'kick' }, s.kick ?? hood ?? 'Building'), h('h2', {}, title), tabs,
+        h('dl', {}, ...([this.row(`Assessed${yr ? ` (${yr})` : ''}`, `$${n(tot)}`), land ? this.row('Land', `$${n(land)}`) : null, bldg ? this.row('Building', `$${n(bldg)}`) : null].filter(Boolean) as Node[])),
+        h('p', { class: 'prov soft' }, `Assessed value for property tax, not a sale price${s.valMeta?.source ? `. Source: ${s.valMeta.source}` : ''}. Kept by lot, so every building on the lot shows the same value.`)];
+    }
+    return [h('p', { class: 'kick' }, s.kick ?? hood ?? 'Building'), h('h2', {}, title), tabs, h('dl', {}, ...(rows.filter(Boolean) as Node[])),
       ...parts.filter(([, l]) => l.some(Boolean)).flatMap(([name, l]) => [h('h3', { class: 'part' }, name), h('dl', {}, ...(l.filter(Boolean) as Node[]))]),
       src.length ? h('p', { class: 'prov soft' }, `Record: ${src.join('; ')}.${s.recMeta?.by === 'parcel' ? ' Kept by lot, so every building on the lot shows the same record.' : ''}`) : null,
       s.prov ? h('p', { class: 'prov soft' }, s.prov) : TEXT.buildingCore && hood ? h('p', { class: 'prov soft' }, TEXT.buildingCore) : h('p', { class: 'prov soft' }, TEXT.buildingRest ?? 'Footprint: OpenStreetMap and Overture. Height: recorded where known, otherwise estimated from the kind of building')];
@@ -163,6 +172,7 @@ export class App {
   }
   private async extra(s: Sel) {
     const p = this.where(s); if (!p || s.t === 'obs') return; const box = h('div', { class: 'async' }); this.panel.append(box);
+    if (s.t === 'building' && s.id && !s.val) void valueOf(s.id).then((v) => { if (v && this.sel === s) { s.val = v.val; s.valMeta = v.meta; this.refreshPanel(false); } });
     if (s.t === 'building' && s.id && !s.rec) void recordOf(s.id).then((r) => { if (r && this.sel === s) { s.rec = r.rec; s.recMeta = r.meta; this.refreshPanel(false); if (r.rec.wk) void this.wiki(r.rec.wk, box, () => this.sel === s); } }); const e = s.t === 'entity' ? this.live.entities.get(s.id) : null;
     if (e?.kind === 'station' && e.props.stopId) { const draw = async () => { if (!box.isConnected) return; try { const r = await fetch('/api/predictions?stop=' + encodeURIComponent(String(e.props.stopId))); if (r.ok) { const l = (await r.json()) as any[]; box.replaceChildren(h('h3', {}, 'Departures'), ...(l.length ? l.slice(0, 9).map((x) => h('div', { class: 'dep' }, h('i', { style: `--c:${/^#[0-9a-f]{3,8}$/i.test(x.color ?? '') ? x.color : '#888'}` }), h('span', {}, x.headsign ?? x.route), h('b', { class: x.basis === 'scheduled' ? 'sch' : '', title: x.basis === 'scheduled' ? 'Timetable only' : 'Predicted' }, x.status ? h('em', {}, x.status) : null, x.minutes == null ? '' : x.minutes <= 0 ? 'now' : x.minutes < 60 ? `${x.minutes} min` : fTime(x.t ?? Date.now() + x.minutes * 60000)))) : [h('p', { class: 'quiet' }, 'No departures predicted.')])); } } catch { /* shown on next refresh */ } setTimeout(draw, 30000); }; void draw(); return; }
     if (e && MOVING.has(e.kind)) return; const vk = e?.kind === 'venue' ? String(e.props.venue) : null, now = this.clock.now(), evs = [...this.live.events.values()].filter((x) => (vk ? x.props.venue === vk : false)).sort((a, b) => (a.start ?? a.t) - (b.start ?? b.t)).slice(0, 8); if (evs.length) box.append(h('h3', {}, 'On here'), ...evs.map((x) => h('button', { class: 'near', onclick: () => this.select({ t: 'event', id: x.id }) }, h('span', {}, x.title), h('em', {}, x.start ? (x.props.allDay ? fDay(x.start) : fWhen(x.start, now)) : ''))));

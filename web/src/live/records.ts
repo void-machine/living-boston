@@ -31,3 +31,23 @@ export async function recordOf(id: string): Promise<{ rec: BuildingRecord; meta:
   const d = await t, i = d?.b[+m[2]] ?? -1, rec = i >= 0 ? d!.p[i] : undefined;
   return rec ? { rec, meta: info } : null;
 }
+
+/**
+ * Assessed values a city may bake beside its records: /city/rv/meta.json ({ v, source }) and one /city/rv/<tx>_<ty>.json
+ * per tile holding "v", by the same index as that tile's records: [total, land, building, roll year] or null. A city
+ * without rv/meta.json has no values, and the card shows no Value tab.
+ */
+export type BuildingValue = [number, number, number, number | string | null];
+export interface ValuesMeta { v: string; source?: string }
+let vmeta: Promise<ValuesMeta | null> | undefined;
+const vtiles = new Map<string, Promise<{ v: (BuildingValue | null)[] } | null>>();
+/** The assessed value of a picked building, or null when the city bakes none or this building has none. */
+export async function valueOf(id: string): Promise<{ val: BuildingValue; meta: ValuesMeta } | null> {
+  const m = /(-?\d+_-?\d+):(\d+)$/.exec(id); if (!m) return null;
+  const vm = await (vmeta ??= json<ValuesMeta>('/city/rv/meta.json')); if (!vm) return null;
+  const info = await (meta ??= json<RecordsMeta>('/city/r/meta.json')); if (!info) return null;
+  let t = tiles.get(m[1]); if (!t) { if (tiles.size > 24) tiles.delete(tiles.keys().next().value!); tiles.set(m[1], (t = json<TileRecords>(`/city/r/${m[1]}.json?v=${info.v}`))); }
+  let vt = vtiles.get(m[1]); if (!vt) { if (vtiles.size > 24) vtiles.delete(vtiles.keys().next().value!); vtiles.set(m[1], (vt = json<{ v: (BuildingValue | null)[] }>(`/city/rv/${m[1]}.json?v=${vm.v}`))); }
+  const d = await t, i = d?.b[+m[2]] ?? -1, val = i >= 0 ? (await vt)?.v[i] : null;
+  return val ? { val, meta: vm } : null;
+}
