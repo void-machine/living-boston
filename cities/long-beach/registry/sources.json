@@ -334,5 +334,29 @@
   },
   "limitations": "Only items Wikidata classes as structures.",
   "adapter": "cities/long-beach/bake/fetch_wiki.py"
+ },
+ {
+  "id": "nwps",
+  "name": "River flood categories and forecasts",
+  "provider": "NOAA National Water Prediction Service",
+  "category": "water",
+  "docs": "https://api.water.noaa.gov/nwps/v1/docs/",
+  "endpoint": "https://api.water.noaa.gov/nwps/v1/gauges",
+  "dataType": "JSON",
+  "coverage": "NWPS gauges under the Long Beach map (LA River, Compton Creek, ...)",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled gently",
+  "updateFrequency": "15 min",
+  "observedLatency": "0.31 to 0.45 s",
+  "license": "US Government work, public domain",
+  "class": "near-real-time",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-19",
+   "result": "gauges found incl. Los Angeles River below Wardlow Road, Compton Creek at Greenleaf"
+  },
+  "limitations": "Emits env rivers and flood events; gauges themselves come from usgs-water. Several gauges have no defined flood stages.",
+  "adapter": "cities/long-beach/adapters/env/rivers.ts"
  }
 ]
