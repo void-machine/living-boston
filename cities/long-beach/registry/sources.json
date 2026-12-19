@@ -286,5 +286,53 @@
   },
   "limitations": "Government parcels carry no address. Assessed values are baked into rv/ beside the tiles but not shown on cards (kept for a later values view).",
   "adapter": "cities/long-beach/bake/records.py"
+ },
+ {
+  "id": "lb-historic-landmarks",
+  "name": "City of Long Beach historic landmarks",
+  "provider": "City of Long Beach, Development Services (MapsLB)",
+  "category": "transit",
+  "docs": "https://www.longbeach.gov/lbds/planning/preservation/",
+  "endpoint": "https://services6.arcgis.com/yCArG7wGXGyWLqav/arcgis/rest/services/Historical_Landmarks/FeatureServer/0",
+  "dataType": "ArcGIS feature service: landmark points with name, address, year built, other name",
+  "coverage": "179 city landmarks",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "1000 records per query; fetched once at bake time",
+  "updateFrequency": "upon designation",
+  "observedLatency": null,
+  "license": "City of Long Beach Open Data Hub terms (https://maps.longbeach.gov/pages/termsofuse): license to copy, publish, distribute and adapt, commercial or personal; no suggestion of City endorsement; as is",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-19",
+   "result": "179 landmarks, all placed on a parcel"
+  },
+  "limitations": "Points, given to the parcel they fall in. No designation dates in the layer.",
+  "adapter": "cities/long-beach/bake/records.py"
+ },
+ {
+  "id": "wikidata-structures",
+  "name": "Wikipedia articles and pictures for structures",
+  "provider": "Wikidata, Wikipedia, Wikimedia Commons",
+  "category": "transit",
+  "docs": "https://www.wikidata.org/",
+  "endpoint": "https://query.wikidata.org/sparql",
+  "dataType": "SPARQL list of structures with coordinates; article text and picture fetched per card by the server",
+  "coverage": "196 structures under the map, 126 placed on a parcel",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "1000 records per query; fetched once at bake time",
+  "updateFrequency": "at bake",
+  "observedLatency": null,
+  "license": "Wikidata CC0; Wikipedia text CC BY-SA; Commons pictures under their own licences, credited on the card",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-19",
+   "result": "488 items kept, 196 structures"
+  },
+  "limitations": "Only items Wikidata classes as structures.",
+  "adapter": "cities/long-beach/bake/fetch_wiki.py"
  }
 ]

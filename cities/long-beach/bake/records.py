@@ -112,22 +112,81 @@ for line in open(CACHE):
     geoms.append(g); REC.append(rec); VAL.append(val)
 TREE = STRtree(geoms); log('parcels', len(geoms))
 
+# ---- City of Long Beach historic landmarks (MapsLB Historical_Landmarks: name, address, year built, other name), each
+# given to the parcel its point falls in. A landmark's researched year beats the Assessor's.
+SMALL = {'and', 'of', 'the', 'at', 'on', 'in', 'for', 'de', 'del'}
+def name_case(s):
+    w = re.sub(r'\s+', ' ', str(s or '')).strip().split(' ')
+    return ' '.join(x if re.fullmatch(r"[#\d].*|[IVX]+|[A-Z]\.[A-Z]\.?", x) else (x.lower() if i and x.lower() in SMALL else x[:1].upper() + x[1:].lower()) for i, x in enumerate(w) if x)
+nl = 0
+try: LMK = json.load(open(f'{SRC}/landmarks.json')).get('features', [])
+except OSError: LMK = []; log('no landmarks.json')
+for f in LMK:
+    a, g = f.get('attributes', {}), f.get('geometry') or {}
+    pts = g.get('points') or ([[g['x'], g['y']]] if 'x' in g else [])
+    if not pts or not a.get('NAME'): continue
+    hit = TREE.query(shapely.points(*fwd(pts[0][0], pts[0][1])), predicate='within')
+    if not len(hit): continue
+    rec = REC[int(hit[0])]; nm = name_case(a['NAME']); aka = name_case(a.get('AKA')) if a.get('AKA') else ''
+    rec['l'] = [nm + (f' ({aka})' if aka and aka.lower() != nm.lower() else ''), 'Long Beach historic landmark', None, 'https://www.longbeach.gov/lbds/planning/preservation/']
+    y = re.fullmatch(r'\s*(\d{4})\s*', str(a.get('YEAR_BUILT') or ''))
+    if y and 1800 <= int(y.group(1)) <= 2027: rec['y'] = int(y.group(1))
+    nl += 1
+log('landmarks', len(LMK), 'placed', nl)
+
+# ---- Wikipedia: structures with an article or a picture (fetch_wiki.py, from Wikidata, CC0), each given to the parcel it
+# stands on. The record keeps only which item it is; the article's words and the picture are fetched when a card opens.
+WIKI = {}
+try: WK = [w for w in json.load(open(f'{SRC}/wikidata.json')) if w.get('b')]
+except OSError: WK = []; log('no wikidata.json: run fetch_wiki.py for Wikipedia links')
+if WK:
+    xy = np.column_stack(fwd(np.array([w['lon'] for w in WK]), np.array([w['lat'] for w in WK]))); best = {}
+    for pi, gi in zip(*TREE.query(shapely.points(xy), predicate='within')):
+        w = WK[pi]; score = (2 if w.get('a') else 0) + (1 if w.get('i') else 0)
+        if score > best.get(int(gi), (0,))[0]: best[int(gi)] = (score, w)       # an article beats a picture alone
+    for gi, (_, w) in best.items(): REC[gi]['wk'] = [w['q'], w.get('n') or w.get('a') or '', 1 if w.get('a') else 0, 1 if w.get('i') else 0]; WIKI[w['q']] = [w.get('a'), w.get('i')]
+    log('wikipedia', len(WK), 'structures,', len(WIKI), 'placed on a parcel')
+
 # ---- join and write
 for d in ('r', 'rv'):
     os.makedirs(f'{OUT}/{d}', exist_ok=True)
     for f in glob.glob(f'{OUT}/{d}/*'): os.remove(f)
+UNIT = re.compile(r'\s+(Unit|Apt|Ste|Spc|#)\s*\S+$', re.I)
+MERGED = {}
+def merged(gs):
+    """Condominiums: the Assessor maps every unit as its own parcel, stacked on the same lot. One building, one record:
+    the address without the unit, the number of units, their floor area and value added up, and any landmark or article."""
+    if gs in MERGED: return MERGED[gs]
+    rs = [REC[g] for g in gs]; m = {}
+    a = next((UNIT.sub('', r['a']) for r in rs if r.get('a')), None)
+    if a: m['a'] = a
+    m['u'] = 'Condominiums'; m['n'] = len(gs)
+    ys = [r['y'] for r in rs if r.get('y')]; sq = sum(r.get('s', 0) for r in rs)
+    if ys: m['y'] = min(ys)
+    if sq: m['s'] = sq
+    for k in ('l', 'wk'):
+        hit = next((r[k] for r in rs if r.get(k)), None)
+        if hit: m[k] = hit
+    vs = [VAL[g] for g in gs if VAL[g]]
+    v = [sum(x[0] for x in vs), sum(x[1] for x in vs), sum(x[2] for x in vs), vs[0][3]] if vs else None
+    MERGED[gs] = (m, v); return m, v
 tot = got = withy = 0; H = hashlib.sha256()
 for (tx, ty), c in sorted(TILES.items()):
-    pts = shapely.points(c); b = np.full(len(c), -1, 'i4'); pi, gi = TREE.query(pts, predicate='within'); b[pi] = gi
-    miss = np.flatnonzero(b < 0)
-    if len(miss):                                                        # an L-shaped building's middle can fall just outside its lot
-        near = TREE.query_nearest(pts[miss], max_distance=6, all_matches=False); b[miss[near[0]]] = near[1]
+    pts = shapely.points(c); hits = [[] for _ in range(len(c))]
+    pi, gi = TREE.query(pts, predicate='within')
+    for p_, g_ in zip(pi, gi): hits[p_].append(int(g_))
+    miss = [k for k, h_ in enumerate(hits) if not h_]
+    if miss:                                                             # an L-shaped building's middle can fall just outside its lot
+        near = TREE.query_nearest(pts[miss], max_distance=6, all_matches=False)
+        for p_, g_ in zip(*near): hits[miss[p_]].append(int(g_))
     recs, vals, idx, out = [], [], {}, []
-    for g in b:
-        r = REC[g] if g >= 0 else None
+    for h_ in hits:
+        key = tuple(sorted(h_))
+        if not key: out.append(-1); continue
+        r, v = merged(key) if len(key) > 1 else (REC[key[0]], VAL[key[0]])
         if not r: out.append(-1); continue
-        if g not in idx: idx[g] = len(recs); recs.append(r); vals.append(VAL[g])
-        out.append(idx[g]); got += 1; withy += 'y' in r
+        if key not in idx: idx[key] = len(recs); recs.append(r); vals.append(v)
+        out.append(idx[key]); got += 1; withy += 'y' in r
     tot += len(c)
     if recs:
         body = gzip.compress(json.dumps({'p': recs, 'b': out}, separators=(',', ':'), ensure_ascii=False).encode(), 9, mtime=0); H.update(body)
@@ -135,7 +194,8 @@ for (tx, ty), c in sorted(TILES.items()):
         open(f'{OUT}/rv/{tx}_{ty}.json.gz', 'wb').write(gzip.compress(json.dumps({'v': vals}, separators=(',', ':')).encode(), 9, mtime=0))
 SRCNAME = 'Los Angeles County Assessor, via County of Los Angeles Enterprise GIS (LA County Parcels), 2026 roll'
 meta = {'v': H.hexdigest()[:10], 'built': time.strftime('%Y-%m-%d'), 'by': 'parcel', 'year': 2026,
-        'sources': {k: SRCNAME for k in ('a', 'u', 'y', 'n', 's')}}
+        'sources': {**{k: SRCNAME for k in ('a', 'u', 'y', 'n', 's')}, 'l': 'City of Long Beach historic landmarks (MapsLB)'}}
 json.dump(meta, open(f'{OUT}/r/meta.json', 'w'), separators=(',', ':'))
+json.dump(WIKI, open(f'{OUT}/r/wiki.json', 'w'), separators=(',', ':'), ensure_ascii=False)  # the server fetches articles for these and no others
 json.dump({'v': meta['v'], 'note': 'Assessed values by the same index as r/: [total, land, building, roll year]. Not shown on cards.', 'source': SRCNAME}, open(f'{OUT}/rv/meta.json', 'w'), separators=(',', ':'))
 log('records for', got, 'of', tot, 'buildings;', withy, 'with a year built;', len(glob.glob(f'{OUT}/r/*.json.gz')), 'tiles; version', meta['v'])
