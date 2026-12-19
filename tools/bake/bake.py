@@ -546,7 +546,7 @@ def building_tile(tx, ty):
     ks = BYT.get((tx, ty), [])
     for k in ks:
         hgt, fl, minh, rs, sub, cls, parts, name, _ = rows[k]; g = bg[k]; x, n = cent[k]
-        if BAREA[k] < 12: continue
+        if BAREA[k] < 12 and not (hgt and hgt >= 15): continue  # tiny sheds and noise, but keep slender tall landmarks (columns, obelisks, spires)
         bld_geoms.append(g)
         osm_h, osm_fl, osm_nm, osm_ty = None, None, '', ''
         if OTREE is not None:
