@@ -15,7 +15,7 @@ const portwatch = defineAdapter({
     const t = localTime(last.date + ' 12:00')!; if (Date.now() - t > 40 * 864e5) throw new Error('PortWatch tail is stale: ' + last.date);
     const sum = (k: string) => rows.reduce((a: number, r: any) => a + (r[k] ?? 0), 0);
     const list: Entity[] = [{
-      id: 'portwatch-long-beach:port664', kind: 'place', source: 'portwatch-long-beach', basis: 'historical', label: 'Port of Los Angeles-Long Beach', lat: 33.7465, lon: -118.2245, t,
+      id: 'portwatch-long-beach:port664', kind: 'gauge', source: 'portwatch-long-beach', basis: 'historical', label: 'Port of Los Angeles-Long Beach', lat: 33.7465, lon: -118.2245, t,
       props: {
         status: `${sum('portcalls')} cargo ship calls in the week to ${last.date}`, url: 'https://portwatch.imf.org/',
         readings: [['Container ships', 'portcalls_container'], ['Tankers', 'portcalls_tanker'], ['Vehicle carriers', 'portcalls_roro'], ['Bulk carriers', 'portcalls_dry_bulk'], ['General cargo', 'portcalls_general_cargo']].map(([name, k]) => ({ name, value: sum(k), unit: 'calls/week' })),
