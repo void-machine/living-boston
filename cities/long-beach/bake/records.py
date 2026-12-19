@@ -103,7 +103,8 @@ for line in open(CACHE):
     years = [int(y) for y in (num(a.get(f'YearBuilt{i}')) for i in range(1, 6)) if y and 1800 <= y <= 2027]
     if years: rec['y'] = min(years)
     units = sum(int(u) for u in (num(a.get(f'Units{i}')) for i in range(1, 6)) if u)
-    if units and not (units == 1 and rec.get('u') in ('Single-family home', 'Mobile home')): rec['n'] = units  # "1 home" says nothing new there
+    # the roll counts units of any kind: they are homes only on residential land, and "1 home" says nothing new for a house
+    if units and (a.get('UseType') or '').strip() == 'Residential' and not (units == 1 and rec.get('u') in ('Single-family home', 'Mobile home')): rec['n'] = units
     sq = sum(int(x) for x in (num(a.get(f'SQFTmain{i}')) for i in range(1, 6)) if x)
     if sq: rec['s'] = sq
     land, imp = num(a.get('Roll_LandValue')), num(a.get('Roll_ImpValue'))
