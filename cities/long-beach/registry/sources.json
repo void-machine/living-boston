@@ -282,9 +282,9 @@
   "status": "baked",
   "tested": {
    "at": "2026-12-19",
-   "result": "319,442 parcels; records for 417,773 of 458,755 buildings"
+   "result": "319,442 parcels; records for 417,945 of 458,846 buildings"
   },
-  "limitations": "Government parcels carry no address. Assessed values are baked into rv/ beside the tiles but not shown on cards (kept for a later values view).",
+  "limitations": "Government parcels carry no address. Assessed values are shown on the card Value tab (rv/ beside the tiles).",
   "adapter": "cities/long-beach/bake/records.py"
  },
  {
@@ -358,5 +358,29 @@
   },
   "limitations": "Emits env rivers and flood events; gauges themselves come from usgs-water. Several gauges have no defined flood stages.",
   "adapter": "cities/long-beach/adapters/env/rivers.ts"
+ },
+ {
+  "id": "la-county-building-heights",
+  "name": "LA County Countywide Building Outlines 2020 (measured heights)",
+  "provider": "County of Los Angeles (LARIAC, Enterprise GIS)",
+  "category": "transit",
+  "docs": "https://egis-lacounty.hub.arcgis.com/",
+  "endpoint": "https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Countywide_Building_Outlines_(2020)/FeatureServer/0",
+  "dataType": "ArcGIS feature service: building outlines with HEIGHT (feet, from 2020 aerial LiDAR)",
+  "coverage": "404,442 outlines under the map",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "1000 records per query; fetched once at bake time",
+  "updateFrequency": "static (2020 flight)",
+  "observedLatency": null,
+  "license": "LA County Enterprise GIS terms of use: license to copy, publish, distribute and adapt; cite the County; no suggestion of County endorsement; as is. (The 2023 layer is LARIAC members only and is not used.)",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-19",
+   "result": "404,442 outlines; used ahead of Overture/OSM/estimated heights"
+  },
+  "limitations": "Height is the highest major feature of each outline, without antennas. A tagged tower much taller than its measured outline keeps its tag.",
+  "adapter": "cities/long-beach/bake/fetch_heights.py"
  }
 ]
