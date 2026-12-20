@@ -16,7 +16,10 @@
     "license": "METAR: US Government (NOAA) distribution, public domain. Open-Meteo: free for non-commercial use, CC BY 4.0 data",
     "class": "live",
     "status": "integrated",
-    "tested": { "at": "2026-12-19", "result": "HTTP 200: MMMX METAR 18 °C, calm, 8 SM, haze" },
+    "tested": {
+      "at": "2026-12-19",
+      "result": "HTTP 200: MMMX METAR 18 °C, calm, 8 SM, haze"
+    },
     "limitations": "One airport station for a very large city; the model fills cloud above the ceilometer and precipitation.",
     "adapter": "cities/cdmx/adapters/env/weather.ts"
   },
@@ -37,7 +40,10 @@
     "license": "Open-Meteo: free for non-commercial use, CC BY 4.0 data",
     "class": "live",
     "status": "integrated",
-    "tested": { "at": "2026-12-19", "result": "not yet probed separately (same API as the engine's weather model)" },
+    "tested": {
+      "at": "2026-12-19",
+      "result": "not yet probed separately (same API as the engine's weather model)"
+    },
     "limitations": "A model, not a forecaster's forecast. Non-commercial terms: on the watch list if the site ever earns money.",
     "adapter": "cities/cdmx/adapters/env/weather.ts"
   },
@@ -58,7 +64,10 @@
     "license": "Open-Meteo: free for non-commercial use; CAMS data under the Copernicus licence (attribution)",
     "class": "live",
     "status": "integrated",
-    "tested": { "at": "2026-12-19", "result": "HTTP 200: US AQI 77, PM2.5 17 µg/m³, ozone 100 µg/m³" },
+    "tested": {
+      "at": "2026-12-19",
+      "result": "HTTP 200: US AQI 77, PM2.5 17 µg/m³, ozone 100 µg/m³"
+    },
     "limitations": "A model estimate, not measurements. Official SEDEMA/SIMAT stations: ask permission once the site is live (owner's decision). OpenAQ is the planned measured source.",
     "adapter": "cities/cdmx/adapters/env/weather.ts"
   },
@@ -79,7 +88,10 @@
     "license": "SSN aviso legal: may be used, shared and reproduced for non-profit purposes, without distorting it, citing the full source and web address. Must not imply UNAM endorsement. Commercial use needs written permission. Credit: SSN (year): Universidad Nacional Autónoma de México, Instituto de Geofísica, Servicio Sismológico Nacional, México. http://www.ssn.unam.mx",
     "class": "live",
     "status": "integrated",
-    "tested": { "at": "2026-12-19", "result": "HTTP 200 over http (https refused): 15 items" },
+    "tested": {
+      "at": "2026-12-19",
+      "result": "HTTP 200 over http (https refused): 15 items"
+    },
     "limitations": "https is refused, so http only. Large quakes also appear in the engine's USGS feed (possible duplicates). Never imitate the SASMEX siren.",
     "adapter": "cities/cdmx/adapters/science/ssn.ts"
   },
@@ -100,8 +112,59 @@
     "license": "Published as open real-time data on EcoBici's Datos Abiertos page; no explicit licence (license_url empty)",
     "class": "live",
     "status": "integrated",
-    "tested": { "at": "2026-12-19", "result": "HTTP 200: 677 stations in station_status" },
+    "tested": {
+      "at": "2026-12-19",
+      "result": "HTTP 200: 677 stations in station_status"
+    },
     "limitations": "Station-level counts only. No explicit licence: credit EcoBici and recheck if the site ever earns money.",
     "adapter": "cities/cdmx/adapters/transit/ecobici.ts"
+  },
+  {
+    "id": "aviation-weather",
+    "name": "Volcanic ash warnings and airport forecast",
+    "provider": "NOAA Aviation Weather Center (aviationweather.gov)",
+    "category": "env",
+    "docs": "https://aviationweather.gov/data/api/",
+    "endpoint": "https://aviationweather.gov/api/data/isigmet?format=json&hazard=va ; https://aviationweather.gov/api/data/taf?ids=MMMX&format=json",
+    "dataType": "JSON international SIGMETs (volcanic ash) and TAF",
+    "coverage": "Ash clouds within 300 km of the city (Popocatepetl, Iztaccihuatl); Mexico City airport forecast",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "not published; polled every 15 min",
+    "updateFrequency": "SIGMETs as issued (about every 6 h while active); TAF every 6 h",
+    "observedLatency": null,
+    "license": "US Government (NOAA) data, public domain",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-19",
+      "result": "HTTP 200: ash SIGMETs (none near CDMX today, Fuego in Guatemala); MMMX TAF"
+    },
+    "limitations": "Aviation warnings, not ground ashfall forecasts (CENAPRED publishes the official Popocatepetl alert level, no open API). TAF events appear only for storms, hail, fog, heavy rain or ash.",
+    "adapter": "cities/cdmx/adapters/env/aviation.ts"
+  },
+  {
+    "id": "markets",
+    "name": "Mercados and tianguis",
+    "provider": "OpenStreetMap contributors",
+    "category": "culture",
+    "docs": "https://wiki.openstreetmap.org/wiki/Tag:amenity%3Dmarketplace",
+    "endpoint": "cities/cdmx/adapters/culture/markets.json (extracted from the Geofabrik Mexico extract by cities/cdmx/bake/markets.py)",
+    "dataType": "static JSON, 383 named markets",
+    "coverage": "Mexico City bounds",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "none (local file)",
+    "updateFrequency": "when re-extracted",
+    "observedLatency": null,
+    "license": "ODbL 1.0, (c) OpenStreetMap contributors",
+    "class": "static",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-19",
+      "result": "383 markets: 312 mercados, 14 tianguis, 64 with known days"
+    },
+    "limitations": "OSM maps only a small share of the city tianguis (1,000+); the official list on datos.cdmx.gob.mx would fill this in. Days come from opening_hours or a weekday in the name.",
+    "adapter": "cities/cdmx/adapters/culture/markets.ts"
   }
 ]

@@ -1,176 +1,178 @@
 {
- "osm": "https://download.geofabrik.de/north-america/mexico/mexico-latest.osm.pbf",
- "gtfs": [],
- "landmarks": [
-  [
-   "^Columna de la Independencia$",
-   "stone",
-   3
+  "osm": "https://download.geofabrik.de/north-america/mexico/mexico-latest.osm.pbf",
+  "gtfs": [
+    "https://files.mobilitydatabase.org/mdb-1830/latest.zip"
   ],
-  [
-   "Palacio de Bellas Artes",
-   "stone",
-   9
+  "landmarks": [
+    [
+      "^Columna de la Independencia$",
+      "stone",
+      3
+    ],
+    [
+      "Palacio de Bellas Artes",
+      "stone",
+      9
+    ],
+    [
+      "^Catedral Metropolitana",
+      "stone",
+      25
+    ],
+    [
+      "^Palacio Nacional$",
+      "civic",
+      24
+    ]
   ],
-  [
-   "^Catedral Metropolitana",
-   "stone",
-   25
+  "ornaments": [
+    [
+      "^Columna de la Independencia$",
+      "cone",
+      6.7,
+      1.6,
+      10
+    ]
   ],
-  [
-   "^Palacio Nacional$",
-   "civic",
-   24
-  ]
- ],
- "ornaments": [
-  [
-   "^Columna de la Independencia$",
-   "cone",
-   6.7,
-   1.6,
-   10
-  ]
- ],
- "palette": {
-  "colors": {
-   "concrete": "#a7a49e",
-   "block": "#8e8a83",
-   "cement": "#cfc6b6",
-   "cream": "#e8e0cf",
-   "chalk": "#efede8",
-   "terracotta": "#b8735a",
-   "ochre": "#c9a161",
-   "salmon": "#d39a86",
-   "sand": "#c4b089",
-   "cobalt": "#5b7895",
-   "mint": "#9dbca9",
-   "rose": "#c98a95",
-   "mustard": "#d6b25a",
-   "tezontle": "#6e3a30",
-   "cantera": "#b3a9a1",
-   "chiluca": "#8f9396"
-  },
-  "default": {
-   "block": 4,
-   "concrete": 3,
-   "cement": 2,
-   "cream": 1,
-   "terracotta": 0.6,
-   "salmon": 0.5,
-   "sand": 0.4,
-   "ochre": 0.3,
-   "mint": 0.15,
-   "cobalt": 0.1,
-   "rose": 0.1
-  },
-  "districts": [
-   [
-    "Centro Hist\u00f3rico",
-    19.4334,
-    -99.136,
-    1300,
-    {
-     "tezontle": 3,
-     "cantera": 3,
-     "chiluca": 2,
-     "ochre": 1,
-     "cream": 1,
-     "cement": 1
+  "palette": {
+    "colors": {
+      "concrete": "#a7a49e",
+      "block": "#8e8a83",
+      "cement": "#cfc6b6",
+      "cream": "#e8e0cf",
+      "chalk": "#efede8",
+      "terracotta": "#b8735a",
+      "ochre": "#c9a161",
+      "salmon": "#d39a86",
+      "sand": "#c4b089",
+      "cobalt": "#5b7895",
+      "mint": "#9dbca9",
+      "rose": "#c98a95",
+      "mustard": "#d6b25a",
+      "tezontle": "#6e3a30",
+      "cantera": "#b3a9a1",
+      "chiluca": "#8f9396"
+    },
+    "default": {
+      "block": 4,
+      "concrete": 3,
+      "cement": 2,
+      "cream": 1,
+      "terracotta": 0.6,
+      "salmon": 0.5,
+      "sand": 0.4,
+      "ochre": 0.3,
+      "mint": 0.15,
+      "cobalt": 0.1,
+      "rose": 0.1
+    },
+    "districts": [
+      [
+        "Centro Histórico",
+        19.4334,
+        -99.136,
+        1300,
+        {
+          "tezontle": 3,
+          "cantera": 3,
+          "chiluca": 2,
+          "ochre": 1,
+          "cream": 1,
+          "cement": 1
+        }
+      ],
+      [
+        "Roma-Condesa",
+        19.414,
+        -99.166,
+        1500,
+        {
+          "cream": 3,
+          "salmon": 2,
+          "mint": 2,
+          "cement": 2,
+          "rose": 1,
+          "chalk": 1
+        }
+      ],
+      [
+        "Coyoacán",
+        19.35,
+        -99.162,
+        1600,
+        {
+          "terracotta": 2,
+          "ochre": 2,
+          "cream": 2,
+          "cobalt": 1,
+          "mustard": 1,
+          "rose": 1,
+          "salmon": 1
+        }
+      ],
+      [
+        "San Ángel",
+        19.346,
+        -99.19,
+        1100,
+        {
+          "terracotta": 2,
+          "ochre": 2,
+          "cream": 2,
+          "cobalt": 1,
+          "mustard": 1,
+          "cantera": 1
+        }
+      ],
+      [
+        "Polanco",
+        19.433,
+        -99.196,
+        1500,
+        {
+          "concrete": 4,
+          "chalk": 2,
+          "cement": 1,
+          "cream": 1
+        }
+      ],
+      [
+        "Reforma",
+        19.427,
+        -99.165,
+        700,
+        {
+          "concrete": 4,
+          "chalk": 2,
+          "cement": 1
+        }
+      ],
+      [
+        "Santa Fe",
+        19.36,
+        -99.26,
+        2500,
+        {
+          "concrete": 4,
+          "chalk": 2,
+          "cement": 1
+        }
+      ]
+    ],
+    "styles": [
+      "wood",
+      "brick",
+      "brownstone",
+      "stone",
+      "concrete",
+      "civic",
+      "modern"
+    ],
+    "roofs": {
+      "#9c9993": 46,
+      "#dcdad4": 22,
+      "#7f7c77": 18,
+      "#8f5f52": 14
     }
-   ],
-   [
-    "Roma-Condesa",
-    19.414,
-    -99.166,
-    1500,
-    {
-     "cream": 3,
-     "salmon": 2,
-     "mint": 2,
-     "cement": 2,
-     "rose": 1,
-     "chalk": 1
-    }
-   ],
-   [
-    "Coyoac\u00e1n",
-    19.35,
-    -99.162,
-    1600,
-    {
-     "terracotta": 2,
-     "ochre": 2,
-     "cream": 2,
-     "cobalt": 1,
-     "mustard": 1,
-     "rose": 1,
-     "salmon": 1
-    }
-   ],
-   [
-    "San \u00c1ngel",
-    19.346,
-    -99.19,
-    1100,
-    {
-     "terracotta": 2,
-     "ochre": 2,
-     "cream": 2,
-     "cobalt": 1,
-     "mustard": 1,
-     "cantera": 1
-    }
-   ],
-   [
-    "Polanco",
-    19.433,
-    -99.196,
-    1500,
-    {
-     "concrete": 4,
-     "chalk": 2,
-     "cement": 1,
-     "cream": 1
-    }
-   ],
-   [
-    "Reforma",
-    19.427,
-    -99.165,
-    700,
-    {
-     "concrete": 4,
-     "chalk": 2,
-     "cement": 1
-    }
-   ],
-   [
-    "Santa Fe",
-    19.36,
-    -99.26,
-    2500,
-    {
-     "concrete": 4,
-     "chalk": 2,
-     "cement": 1
-    }
-   ]
-  ],
-  "styles": [
-   "wood",
-   "brick",
-   "brownstone",
-   "stone",
-   "concrete",
-   "civic",
-   "modern"
-  ],
-  "roofs": {
-   "#9c9993": 46,
-   "#dcdad4": 22,
-   "#7f7c77": 18,
-   "#8f5f52": 14
   }
- }
 }

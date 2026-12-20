@@ -87,7 +87,16 @@
     ]
   ],
   "text": {
-    "standing": "A Void Machine Lab experiment. Independent: not affiliated with or endorsed by the Government of Mexico City or any data provider. Not for navigation, safety or travel decisions. / Un experimento de Void Machine Lab, independiente. No apto para navegación, seguridad ni decisiones de viaje."
+    "standing": "A Void Machine Lab experiment. Independent: not affiliated with or endorsed by the Government of Mexico City or any data provider. Not for navigation, safety or travel decisions. / Un experimento de Void Machine Lab, independiente. No apto para navegación, seguridad ni decisiones de viaje.",
+    "layers": {
+      "rail": "Metro & light rail",
+      "commuter": "Suburbano & Tren Insurgente",
+      "bus": "Metrobús & buses",
+      "bikes": "EcoBici stations",
+      "community": "Markets & tianguis today",
+      "air-sensors": "Earthquakes & air quality",
+      "infra": "Satellites & radio"
+    }
   },
   "units": "metric",
   "seasons": "evergreen",
@@ -95,5 +104,30 @@
     "name": "Void Machine",
     "url": "https://voidmachine.org/"
   },
-  "repo": "https://github.com/void-machine/living-boston"
+  "repo": "https://github.com/void-machine/living-boston",
+  "hideLayers": [
+    "sea",
+    "transitalerts",
+    "groundwater",
+    "buoys",
+    "marine",
+    "radar",
+    "cameras",
+    "roads",
+    "speed",
+    "construction",
+    "ev",
+    "crashes",
+    "counters",
+    "sports",
+    "stage",
+    "culture",
+    "venues",
+    "art",
+    "311",
+    "dev",
+    "meetings",
+    "outages",
+    "safety"
+  ]
 }
