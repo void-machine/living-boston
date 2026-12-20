@@ -395,6 +395,25 @@ for g, btype, nm, ht, lv, rs in L.get('osm_building', []):
     OB.append((g, g.representative_point(), btype or '', nm or '', h, fl, rs or ''))
 OTREE = STRtree([x[1] for x in OB]) if OB else None
 
+# bake.json "heights": [file under the city's .geo folder, ...]: measured building heights, one JSON per line
+# {"h": metres, "g": [ring of [lon, lat], ...]} (e.g. LA County's LiDAR outlines). A building takes the height of the
+# largest measured outline whose middle falls inside it, ahead of Overture, OSM and estimates (but a tagged tower
+# much taller than the measured outline keeps its tag: the outline may be its podium).
+MH_X, MH_H, MH_A = [], [], []
+for fn in BAKE.get('heights', []):
+    for line in open(os.path.join(GEO, fn)):
+        d = json.loads(line); r = np.asarray(d['g'][0], float)
+        if len(r) < 4 or not d.get('h'): continue
+        x, n = fwd(r[:, 0], r[:, 1]); MH_X.append((float(x[:-1].mean()), float(n[:-1].mean())))
+        MH_H.append(float(d['h'])); MH_A.append(abs(float(np.dot(x[:-1], n[1:]) - np.dot(x[1:], n[:-1]))) / 2)
+MH_H, MH_A = np.array(MH_H), np.array(MH_A)
+MTREE = STRtree(shapely.points(np.array(MH_X))) if MH_X else None
+if MH_X: log('measured heights', len(MH_X))
+def measured(g):
+    if MTREE is None: return None
+    j = MTREE.query(g, predicate='contains')
+    return float(MH_H[j[np.argmax(MH_A[j])]]) if len(j) else None
+
 # OSM building:part pieces (tiers, towers, domes, spires) with a height: a building that has them is drawn
 # from its parts rather than as one block. Heights are from the ground (min_height lifts a piece off it).
 PART = []
@@ -404,7 +423,12 @@ for g, t in L.get('part', []):
     if ph is None and lv: ph = lv * 3.2
     mh = mh or 0.0
     if ph is None or ph <= mh + 0.3: continue
-    for p in polys(g): PART.append((p, mh, ph, (t.get('roof:shape') or '').lower(), parse_num(t.get('roof:height')), t.get('building:colour') or t.get('colour')))
+    for p in polys(g): PART.append((p, mh, ph, (t.get('roof:shape') or '').lower(), parse_num(t.get('roof:height')), t.get('building:colour') or t.get('colour'), None))
+# bake.json "parts": [[[[lon, lat], ...], min_height, height, roof_shape, colour, style?], ...]: hand-drawn building parts,
+# read like OSM building:part (for a landmark OSM maps only as an outline, such as a ship). style (optional) names one
+# of the built-in styles, e.g. "structure" for a plain surface with no windows.
+for ring, mh, ph, rs, col, *ps in BAKE.get('parts', []):
+    r = np.asarray(ring, float); x, n = fwd(r[:, 0], r[:, 1]); PART.append((Polygon(np.column_stack([x, n])), float(mh), float(ph), rs or '', None, col, ps[0] if ps else None))
 PTREE = STRtree([p.representative_point() for p, *_ in PART]) if PART else None
 # bake.json "palette": a city's own wall colours, used instead of the built-in ones for ordinary buildings.
 # {"colors": {name: "#hex"}, "default": {name: weight}, "districts": [[label, lat, lon, radius m, {name: weight}]], "styles": [style names it paints]}
@@ -433,9 +457,11 @@ def snap(col):
     rgb = np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]); return 11 + int(np.argmin(((PAL_RGB - rgb) ** 2).sum(1)))
 def paint(sty_name, tint, x, n, rnd, col=None):
     """The city palette for an ordinary building: its mapped colour if any, else a weighted pick for its district."""
-    if tint or not PAL_NAMES or sty_name not in PAL_STY: return tint
+    if tint or not PAL_NAMES: return tint
+    if sty_name not in PAL_STY and not PAL.get('snapAll'): return tint  # "snapAll": a mapped colour wins whatever the style
     s = snap(col)
     if s: return s
+    if sty_name not in PAL_STY: return tint
     wts = PAL_DEF
     for dx, dn, rad, w in PAL_DIST:
         if (x - dx) ** 2 + (n - dn) ** 2 < rad * rad: wts = w; break
@@ -629,6 +655,8 @@ def building_tile(tx, ty):
         nm = name or osm_nm or ''
         bcls = cls or osm_ty or ''
         h = float(hgt) if (hgt and hgt > 2) else osm_h
+        mh = measured(g)
+        if mh and mh > 2 and not (h and h > mh * 1.5 and h > 30): h = mh
         floors = fl or osm_fl
         if h is None and floors: h = float(floors) * 3.2 + 1.2
         hood = hood_at(x, n)
@@ -647,8 +675,8 @@ def building_tile(tx, ty):
         if len(pk):
             c0 = shapely.get_coordinates(g); z0 = float(height(c0[:, 0], c0[:, 1]).min()); lm = landmark(nm); top = z0; cover = 0.0; low = 1e9
             for j in pk:
-                p, mh, ph, rs, rh, pcol = PART[j]
-                sty_name, tint = lm if lm else (style(hood, ph, p.area, bcls, sub or '', r), 0); tint = tint if lm else paint(sty_name, tint, x, n, r, pcol); sty = STY[sty_name]
+                p, mh, ph, rs, rh, pcol, pst = PART[j]
+                sty_name, tint = lm if lm else (pst if pst in STY else style(hood, ph, p.area, bcls, sub or '', r), 0); tint = tint if lm else paint(sty_name, tint, x, n, r, pcol); sty = STY[sty_name]
                 zb, zt = z0 + mh, z0 + ph; top = max(top, zt); cover += p.area; low = min(low, ph); below = 4.0 if mh < 0.5 else 0.0
                 if rs in ('dome', 'onion', 'round', 'pyramidal', 'cone', 'spire'):
                     pointed = rs in ('pyramidal', 'cone', 'spire'); rad = math.sqrt(p.area / math.pi)
@@ -668,7 +696,7 @@ def building_tile(tx, ty):
             sty = STY[sty_name]; o = obb(p)
             if o is None: continue
             rec(*p.bounds, z0, z0 + h, nm)
-            pitched = (sty in (0, 1, 3) and area < 500 and o[3] and area / o[3] > 0.58 and 4.0 < h < 14.5 and o[2] > 3.8 and tint == 0)
+            pitched = (sty in (0, 1, 3) and area < 500 and o[3] and area / o[3] > 0.58 and 4.0 < h < 14.5 and o[2] > 3.8 and (tint == 0 or (tint >= 11 and PAL.get('pitched'))))  # palette 'pitched': painted houses keep pitched roofs
             if pitched:
                 rise = min(o[2] * .38, h * .38, 3.6) * (0.65 + r * .35); rise = min(rise, max(1.0, h - 2.6)); hip = 0.0 if r < .65 else min(.28, o[2] / o[1] * .38)
                 ps = p.simplify(0.6)
@@ -819,6 +847,6 @@ if __name__ == '__main__':
         if name and c <= 5:
             p = g.interpolate(.5, normalized=True); k = (name, round(p.x / 2500), round(p.y / 2500))
             if k not in st or g.length > st[k][2]: st[k] = (round(p.x), round(p.y), g.length)
-    json.dump(dict(lat0=LAT0, lon0=LON0, mLat=M_LAT, mLon=M_LON, tile=TILE, cell=CELL, gx0=GX0, gn0=GN0, gw=GW, gh=GH, mats=list(MAT), styles=list(STY), tiles=man, hoods=hd, built=time.strftime('%Y-%m-%d'), city=CITY_ID, **({'hb': HB} if HB else {}), **({'palette': [PAL['colors'][k] for k in PAL_NAMES]} if PAL_NAMES else {}), **({'roofs': ROOFS} if ROOFS else {})), open(f'{OUT}/meta.json', 'w'), separators=(',', ':'))
+    json.dump(dict(lat0=LAT0, lon0=LON0, mLat=M_LAT, mLon=M_LON, tile=TILE, cell=CELL, gx0=GX0, gn0=GN0, gw=GW, gh=GH, mats=list(MAT), styles=list(STY), tiles=man, hoods=hd, built=time.strftime('%Y-%m-%d'), city=CITY_ID, **({'hb': HB} if HB else {}), **({'palette': [PAL['colors'][k] for k in PAL_NAMES]} if PAL_NAMES else {}), **({'roofs': ROOFS} if ROOFS else {}), **({'tinacos': False} if PAL.get('tinacos') is False else {})), open(f'{OUT}/meta.json', 'w'), separators=(',', ':'))
     json.dump(dict(places=places, poi=poi, streets=[[k[0], v[0], v[1]] for k, v in st.items()]), open(f'{OUT}/places.json', 'w'), separators=(',', ':'))
     log('done', dict(tot), {k: len(v) for k, v in man.items()})

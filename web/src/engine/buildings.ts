@@ -9,7 +9,7 @@ void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vP=pos4.xyz*2047.93
 
 // styles: 0 wood 1 brick 2 brownstone 3 stone 4 concrete 5 glass 6 industrial 7 civic 8 structure 9 modern
 const FRAG = COMMON_FRAG + /* glsl */ `
-varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL; uniform float uMode,uMaskLo; uniform vec3 uPal[24]; uniform vec3 uRoofPal[6]; uniform float uRoofCum[6];
+varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL; uniform float uMode,uMaskLo; uniform vec3 uPal[24]; uniform vec3 uRoofPal[6]; uniform float uRoofCum[6]; uniform float uTinaco;
 vec3 pick(vec3 a,vec3 b,vec3 c,vec3 d,float r){return r<.25?a:r<.5?b:r<.75?c:d;}
 void main(){
   REFLCLIP
@@ -34,7 +34,7 @@ void main(){
   float up=N.y, spec=0.; vec3 alb; vec3 emit=vec3(0.); float ao=1.;
   if(up>.32){ alb=roof*(.9+.2*r3); float pitched=1.-smoothstep(.93,.985,up); alb*=.94+.1*noise(vP.xz*.07+r);
     if(pitched>.5&&px<.5) alb*=.93+.09*step(.5,fract(vP.y*3.2));
-    if(tint>=11&&pitched<.5){ vec2 tc=floor(vP.xz/2.4); float tg=h21(tc+r*57.); vec2 tf=fract(vP.xz/2.4)-.5; if(tg>.955&&length(tf)<.34) alb=mix(alb,mix(vec3(.07,.07,.08),vec3(.86,.86,.84),step(.72,h21(tc+3.1))),smoothstep(2.4,.7,px)); } ${'' /* tinacos: rooftop water tanks */}
+    if(tint>=11&&pitched<.5&&uTinaco>.5){ vec2 tc=floor(vP.xz/2.4); float tg=h21(tc+r*57.); vec2 tf=fract(vP.xz/2.4)-.5; if(tg>.955&&length(tf)<.34) alb=mix(alb,mix(vec3(.07,.07,.08),vec3(.86,.86,.84),step(.72,h21(tc+3.1))),smoothstep(2.4,.7,px)); } ${'' /* tinacos: rooftop water tanks */}
     if(pitched<.5&&st!=0&&st!=8){ float g=h21(floor(vP.xz/5.)+r*91.); alb=mix(alb,alb*.72,step(.94,g)*smoothstep(3.,.8,px)); } ao=1.;
   } else {
     ${'' /* the facade tangent comes from a quantized bearing, so windows hold still however noisy the derivative normal is */}

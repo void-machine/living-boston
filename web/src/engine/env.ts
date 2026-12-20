@@ -9,7 +9,7 @@ export const U = {
   uYear: f(9999), uNight: f(0), uLamps: f(0), uTime: f(0), uHour: f(12), uWet: f(0), uSnow: f(0), uLeaf: f(1), uAutumn: f(0), uSpring: f(0), uGrass: f(1),
   uShadowMap: { value: null as THREE.Texture | null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowOn: f(1), uShadowTexel: f(1 / 4096), uShadowWorld: f(1),
   uNoise: { value: null as THREE.Texture | null }, uHeight: { value: null as THREE.Texture | null }, uHeightBox: { value: new THREE.Vector4(0, 0, 1, 1) },
-  uCloudOff: { value: new THREE.Vector2() }, uCloud: f(0.2), uWind: { value: new THREE.Vector2(1, 0) }, uTide: f(0), uNoSea: f(0), uPal: { value: Array.from({ length: 24 }, () => new THREE.Color(0.5, 0.5, 0.5)) }, uRoofPal: { value: Array.from({ length: 6 }, () => new THREE.Color(0.5, 0.5, 0.5)) }, uRoofCum: { value: [0, 0, 0, 0, 0, 0] }, uWave: f(0.4),
+  uCloudOff: { value: new THREE.Vector2() }, uCloud: f(0.2), uWind: { value: new THREE.Vector2(1, 0) }, uTide: f(0), uNoSea: f(0), uTinaco: f(1), uPal: { value: Array.from({ length: 24 }, () => new THREE.Color(0.5, 0.5, 0.5)) }, uRoofPal: { value: Array.from({ length: 6 }, () => new THREE.Color(0.5, 0.5, 0.5)) }, uRoofCum: { value: [0, 0, 0, 0, 0, 0] }, uWave: f(0.4),
   uRefl: f(0), uReflOn: f(0), uReflTex: { value: null as THREE.Texture | null }, uRes: { value: new THREE.Vector2(1, 1) }, uTraffic: f(0.5), uTrafficOn: f(1), uXray: f(0), uPx: f(0.001), uMoonDir: v3(-0.4, 0.5, 0.2), uMoon: f(0), uFlash: f(0), uPlain: f(0),
 };
 
