@@ -221,14 +221,14 @@ async function tourMedia(res: ServerResponse, rel: string) {
 /**
  * What Wikipedia says about a building. The records a city bakes name the items (r/wiki.json: Wikidata id to article title
  * and picture file); for one of those this fetches the article's opening words with the picture's maker and licence
- * (<id>.json), or the picture itself at a modest size (<id>.jpg). Each is asked for when a card is opened and kept a day.
+ * (<id>.json; a title starting "es:" is read from Spanish Wikipedia), or the picture itself at a modest size (<id>.jpg). Each is asked for when a card is opened and kept a day.
  */
 let wikiList: Map<string, [string | null, string | null]> | undefined; const wikiKept = new Map<string, { t: number; v: any }>();
 async function wiki(req: IncomingMessage, res: ServerResponse, rel: string) {
   if (!wikiList) { try { wikiList = new Map(Object.entries(JSON.parse(readFileSync(join(tilesDir(), 'r/wiki.json'), 'utf8')))); } catch { wikiList = new Map(); } }
   const m = /^city\/wiki\/(Q\d{1,12})\.(json|jpg)$/.exec(rel), it = m && wikiList.get(m[1]);
   if (!m || !it) { res.writeHead(404, { 'cache-control': 'public, max-age=3600' }).end(); return; }
-  const [title, file] = it, get = (u: string) => fetch(u, { signal: AbortSignal.timeout(15000), headers: { 'user-agent': userAgent(), accept: 'application/json' }, redirect: 'follow' });
+  const [raw, file] = it, lang = raw?.startsWith('es:') ? 'es' : 'en', title = raw && lang === 'es' ? raw.slice(3) : raw, get = (u: string) => fetch(u, { signal: AbortSignal.timeout(15000), headers: { 'user-agent': userAgent(), accept: 'application/json' }, redirect: 'follow' });
   try {
     if (m[2] === 'jpg') {
       if (!file) { res.writeHead(404, { 'cache-control': 'public, max-age=86400' }).end(); return; }
@@ -241,7 +241,7 @@ async function wiki(req: IncomingMessage, res: ServerResponse, rel: string) {
       const v: any = { name: title ?? null, text: null, about: null, url: null, picture: !!file, by: null, licence: null, page: file ? 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_')) : null };
       const plain = (h: unknown) => String(h ?? '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
       await relay.run(async () => {
-        if (title) { const r = await get('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_'))); if (r.ok) { const j: any = await r.json(); v.text = typeof j.extract === 'string' ? j.extract.slice(0, 1400) : null; v.about = typeof j.description === 'string' ? j.description.slice(0, 160) : null; v.url = j.content_urls?.desktop?.page ?? null; } }
+        if (title) { const r = await get('https://' + lang + '.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_'))); if (r.ok) { const j: any = await r.json(); v.text = typeof j.extract === 'string' ? j.extract.slice(0, 1400) : null; v.about = typeof j.description === 'string' ? j.description.slice(0, 160) : null; v.url = j.content_urls?.desktop?.page ?? null; } }
         if (file) { const r = await get('https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=extmetadata&titles=' + encodeURIComponent('File:' + file)); if (r.ok) { const j: any = await r.json(), e = (Object.values(j.query?.pages ?? {})[0] as any)?.imageinfo?.[0]?.extmetadata; v.by = plain(e?.Artist?.value) || null; v.licence = plain(e?.LicenseShortName?.value) || null; } }
       });
       if (!v.text && !v.picture) { res.writeHead(404, { 'cache-control': 'public, max-age=3600' }).end(); return; }

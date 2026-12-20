@@ -61,6 +61,8 @@ export interface City {
     /** squares worth a label, as a regular expression on the name */
     squares?: string;
   };
+  /** Layers panel switches this city has nothing for, by layer id (web/src/live/layers.ts): left out of the panel */
+  hideLayers?: string[];
   text?: {
     /** what the picture shown with a shared link (static/media/social.jpg, 1200 by 630) is of */
     picture?: string;

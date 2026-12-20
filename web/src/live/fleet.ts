@@ -4,6 +4,7 @@ import { toX, toZ } from '../../../shared/geo.ts';
 import { U } from '../engine/env.ts';
 import type { Engine } from '../engine/engine.ts';
 import { Batch, MODELS } from './models.ts';
+import { layer } from './layers.ts';
 import { COMMON_FRAG, COMMON_VERT } from '../engine/env.ts';
 
 export class Path {
@@ -15,7 +16,7 @@ export class Path {
   }
   project(x: number, z: number, hint = -1): [number, number] { let bd = Infinity, bs = 0; const p = this.p; for (let i = 0; i < this.n - 1; i++) { const ax = p[i * 4], az = p[i * 4 + 1], dx = p[i * 4 + 4] - ax, dz = p[i * 4 + 5] - az, l2 = dx * dx + dz * dz || 1, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l2)), ex = ax + dx * t - x, ez = az + dz * t - z, s = this.s[i] + Math.sqrt(l2) * t; let d = ex * ex + ez * ez; if (hint >= 0) d += Math.min(400, Math.abs(s - hint)) * 4; if (d < bd) { bd = d; bs = s; } } return [bs, Math.sqrt(bd)]; }
 }
-export interface RailRoute { color: string; name: string; type: string; lines: Path[] }
+export interface RailRoute { color: string; name: string; type: string; lines: Path[]; /** the line's short name and operator, from GTFS (newer bakes) */ short?: string; agency?: string }
 /** Rendered state of one moving thing. Displayed position chases observed fixes; it never invents new ones. */
 export interface Track { e: Entity; kind: EntityKind; x: number; y: number; z: number; hd: number; path: Path | null; s: number; s0: number; s1: number; x0: number; z0: number; y0: number; x1: number; z1: number; y1: number; t0: number; T: number; sgn: number; lastFix: number; gap: number; u: number; vx: number; vz: number; vy: number; seed: number; color: THREE.Color; model: string; born: number; trail: Float32Array; tn: number; ti: number; tt: number; fade: number; speed: number; fixes: number }
 const DR = new Set<EntityKind>(['aircraft', 'helicopter', 'vessel']);
@@ -76,7 +77,7 @@ export class Fleet {
   update(now: number, dt: number, skew: number) {
     const mpp = this.en.mpp, city = this.en.city, o = this.o, fr = this.en.frustum, sph = new THREE.Sphere(); this.visible.length = 0; this.dotN = 0; this.wakeN = 0; const dp = this.dots.geometry.getAttribute('position') as THREE.BufferAttribute, dc = this.dots.geometry.getAttribute('col') as THREE.BufferAttribute, dotA = Math.min(1, Math.max(0, (mpp - 4.5) / 6)), srv = Date.now() + skew, tide = U.uTide.value;
     const tp = this.trailMesh.geometry.getAttribute('position') as THREE.BufferAttribute, tc = this.trailMesh.geometry.getAttribute('col') as THREE.BufferAttribute; let tn = 0;
-    for (const m of this.lines.children as THREE.Mesh[]) (m.material as THREE.ShaderMaterial).uniforms.uMpp.value = mpp;
+    this.lines.visible = layer('lines').on; for (const m of this.lines.children as THREE.Mesh[]) (m.material as THREE.ShaderMaterial).uniforms.uMpp.value = mpp;
     for (const t of this.tracks.values()) {
       const k = Math.min(1, (now - t.t0) / t.T), px = t.x, pz = t.z; let pitch = 0, bank = 0;
       if (DR.has(t.kind)) {
@@ -102,5 +103,19 @@ export class Fleet {
     for (let i = 0; i < shown; i++) { const s = t.s - t.sgn * step * (i - (sc > 3 ? (shown - 1) / 2 : 0)); p.at(s, o); let { x, y, z } = o; const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; const sl = t.sgn; this.E.set(0, Math.atan2(-o.tx * sl, -o.tz * sl) + 0, 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(i === 0 && M === 'coach' ? 'loco' : M, ghost || o.u === 1).add(this.M, t.color, t.seed, sel); }
   }
   /** nearest visible thing to a screen point */
+  /** The drawn rail line nearest a screen point, within r pixels (while the Transit lines layer is on). */
+  pickLine(px: number, py: number, cam: THREE.Camera, w: number, h: number, r = 14): { id: string; route: RailRoute; x: number; z: number } | null {
+    if (!this.lines.visible) return null; const v = this.V; let best: { id: string; route: RailRoute; x: number; z: number } | null = null, bd = r * r;
+    for (const [id, route] of Object.entries(this.rail)) for (const l of route.lines) {
+      const p = l.p; let ax = 0, ay = 0, aok = false;
+      for (let i = 0; i < l.n; i++) {
+        v.set(p[i * 4], p[i * 4 + 2], p[i * 4 + 1]).project(cam); const ok = v.z < 1, bx = ((v.x + 1) / 2) * w, by = ((1 - v.y) / 2) * h;
+        if (ok && aok) { const sx = bx - ax, sy = by - ay, L = sx * sx + sy * sy, t = L ? Math.max(0, Math.min(1, ((px - ax) * sx + (py - ay) * sy) / L)) : 0, dx = ax + t * sx - px, dy = ay + t * sy - py, d = dx * dx + dy * dy;
+          if (d < bd) { bd = d; best = { id, route, x: p[i * 4], z: p[i * 4 + 1] }; } }
+        ax = bx; ay = by; aok = ok;
+      }
+    }
+    return best;
+  }
   pick(px: number, py: number, cam: THREE.Camera, w: number, h: number, r = 18): Track | null { let best: Track | null = null, bd = r * r; const v = this.V, mpp = this.en.mpp; for (const t of this.visible) { v.set(t.x, t.y + 1.5 * this.scaleOf(t, mpp), t.z).project(cam); const dx = ((v.x + 1) / 2) * w - px, dy = ((1 - v.y) / 2) * h - py, d = dx * dx + dy * dy; if (d < bd && v.z < 1) { bd = d; best = t; } } return best; }
 }

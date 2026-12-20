@@ -4,6 +4,7 @@ import type { CityEvent, Entity, EntityKind, EventKind } from '../../../shared/m
 /** What can be switched on and off. Anything not listed here still exists in search and the feed. */
 export interface Layer { id: string; name: string; group: 'Moving' | 'Harbor & sky' | 'Streets' | 'City life' | 'Nature' | 'Under the city' | 'World'; on: boolean; /** a baked overlay this layer shows, see overlays.ts */ overlay?: string; kinds?: EntityKind[]; events?: EventKind[]; icon: string; color: string; /** hide glyphs beyond this metres/pixel */ far: number; note?: string; sources?: RegExp; notSources?: RegExp }
 export const LAYERS: Layer[] = [
+  { id: 'lines', name: 'Transit lines', group: 'Moving', on: true, icon: 'train', color: '#6f7a86', far: 99 },
   { id: 'rail', name: 'Subway & trolleys', group: 'Moving', on: true, kinds: ['subway', 'lightrail'], icon: 'train', color: '#c9574d', far: 99 },
   { id: 'commuter', name: 'Commuter rail & Amtrak', group: 'Moving', on: true, kinds: ['commuter', 'amtrak'], icon: 'train', color: '#80276C', far: 99 },
   { id: 'bus', name: 'Buses & shuttles', group: 'Moving', on: true, kinds: ['bus', 'silverline', 'shuttle'], icon: 'bus', color: '#e0a526', far: 99 },
@@ -44,6 +45,8 @@ export const LAYERS: Layer[] = [
 ];
 // a city may call a layer by its own name: city.json text.layers, by layer id
 for (const l of LAYERS) { const n = CITY.text?.layers?.[l.id]; if (n) l.name = n; }
+// and leave out switches it has nothing for (city.json hideLayers)
+for (const id of CITY.hideLayers ?? []) { const i = LAYERS.findIndex((l) => l.id === id); if (i >= 0) LAYERS.splice(i, 1); }
 const eMap = new Map<string, Layer[]>(), vMap = new Map<string, Layer[]>();
 for (const l of LAYERS) { for (const k of l.kinds ?? []) eMap.set(k, [...(eMap.get(k) ?? []), l]); for (const k of l.events ?? []) vMap.set(k, [...(vMap.get(k) ?? []), l]); }
 const choose = (ls: Layer[] | undefined, src: string) => ls?.find((l) => (!l.sources || l.sources.test(src)) && (!l.notSources || !l.notSources.test(src)));
@@ -51,7 +54,9 @@ export const layerOfEntity = (e: Entity) => choose(eMap.get(e.kind), e.source);
 export const layerOfEvent = (e: CityEvent) => choose(vMap.get(e.kind), e.source);
 const KEY = 'lb.layers';
 try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); for (const l of LAYERS) if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ }
-export const layer = (id: string) => LAYERS.find((l) => l.id === id)!;
+const GONE: Record<string, Layer> = {};
+/** A layer by id; one the city hides answers as switched off. */
+export const layer = (id: string) => LAYERS.find((l) => l.id === id) ?? (GONE[id] ??= { id, name: id, group: 'World', on: false, icon: 'dot', color: '#888', far: 0 } as Layer);
 /** A layer that arrives after start (a baked overlay): placed before the last group, with the choice the visitor saved for it. */
 export function addLayer(l: Layer) { if (LAYERS.some((x) => x.id === l.id)) return; try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ } const i = LAYERS.findIndex((x) => x.group === 'World'); LAYERS.splice(i < 0 ? LAYERS.length : i, 0, l); }
 export const saveLayers = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(LAYERS.map((l) => [l.id, l.on])))); } catch { /* ignore */ } };
