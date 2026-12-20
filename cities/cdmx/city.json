@@ -1,0 +1,99 @@
+{
+  "v": 1,
+  "id": "cdmx",
+  "name": "Mexico City",
+  "title": "Living CDMX",
+  "region": "Mexico City / Ciudad de México",
+  "description": "A miniature Mexico City that runs on the real one: planes over AICM, earthquakes, weather and the sky, live. / Una Ciudad de México en miniatura que funciona con datos reales, en vivo.",
+  "tz": "America/Mexico_City",
+  "center": {
+    "lat": 19.4326,
+    "lon": -99.1332
+  },
+  "bounds": {
+    "south": 19.05,
+    "west": -99.37,
+    "north": 19.6,
+    "east": -98.94
+  },
+  "air": {
+    "lat": 19.44,
+    "lon": -99.07,
+    "nm": 40
+  },
+  "airport": {
+    "icao": "MMMX",
+    "iata": "MEX",
+    "name": "Mexico City Benito Juárez",
+    "lat": 19.4358,
+    "lon": -99.0703,
+    "groundM": 2230,
+    "geoidM": 0,
+    "runways": [
+      [
+        "05L",
+        19.427600860595703,
+        -99.09049987792969,
+        "23R",
+        19.44569969177246,
+        -99.05819702148438
+      ],
+      [
+        "05R",
+        19.427000045776367,
+        -99.08580017089844,
+        "23L",
+        19.444900512695312,
+        -99.05390167236328
+      ]
+    ]
+  },
+  "view": {
+    "open": {
+      "x": 0,
+      "z": 600,
+      "dist": 5200,
+      "az": 20,
+      "tilt": 30
+    },
+    "openPhone": {
+      "x": 0,
+      "z": 600,
+      "dist": 6800,
+      "az": 20,
+      "tilt": 32
+    }
+  },
+  "places": [
+    [
+      "Centre",
+      {
+        "x": 0,
+        "z": 0,
+        "dist": 4500,
+        "az": 20,
+        "tilt": 36
+      }
+    ],
+    [
+      "Whole city",
+      {
+        "x": 0,
+        "z": 0,
+        "dist": 66000,
+        "az": 0,
+        "tilt": 50
+      }
+    ]
+  ],
+  "text": {
+    "standing": "A Void Machine Lab experiment. Independent: not affiliated with or endorsed by the Government of Mexico City or any data provider. Not for navigation, safety or travel decisions. / Un experimento de Void Machine Lab, independiente. No apto para navegación, seguridad ni decisiones de viaje."
+  },
+  "units": "metric",
+  "seasons": "evergreen",
+  "by": {
+    "name": "Void Machine",
+    "url": "https://voidmachine.org/"
+  },
+  "repo": "https://github.com/void-machine/living-boston"
+}
